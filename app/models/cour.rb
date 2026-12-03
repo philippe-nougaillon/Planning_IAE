@@ -46,8 +46,8 @@ class Cour < ApplicationRecord
 
   around_destroy :check_sujet_destroy, if: Proc.new { |cours| !cours.sujet_id.nil? }
 
-  scope :not_examens, -> { where.not(intervenant_id: ENV["INTERVENANTS_EXAMENS"]) }
-  scope :examens, -> { where(intervenant_id: ENV["INTERVENANTS_EXAMENS"]) }
+  scope :not_examens, -> { where.not(intervenant_id: Intervenant.examens_ids) }
+  scope :examens, -> { where(intervenant_id: Intervenant.examens_ids) }
 
   if ENV["SEND_EXAMEN_EMAILS"] == "true"
     after_create   :send_new_examen_email, if: Proc.new { |cours| cours.examen? }
@@ -251,8 +251,9 @@ class Cour < ApplicationRecord
     43.50
   end
 
+  # SMIC horaire brut
   def self.taux_horaire_vacation
-    12.02
+    12.31
   end
 
   def taux_td
