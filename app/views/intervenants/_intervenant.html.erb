@@ -11,7 +11,24 @@
         <% end %>
     </td>
     <td class="text-right"><%= intervenant.nbr_heures_statutaire %></td>
-    <td><%= l(intervenant.remise_dossier_srh.to_date) if intervenant.remise_dossier_srh %></td>
+    <td>
+        <% dossier = intervenant.last_dossier %>
+        <% if dossier.nil? %>
+            <%= l(intervenant.remise_dossier_srh.to_date) if intervenant.remise_dossier_srh %>
+        <% elsif dossier.validé? || dossier.archivé? %>
+            <span class="text-success hover:cursor-help" title="Dossier <%= dossier.période %> <%= dossier.workflow_state %>">
+                <%= l(intervenant.remise_dossier_srh.to_date) if intervenant.remise_dossier_srh %>
+            </span>
+        <% elsif dossier.nouveau? %>
+            <span class="hover:cursor-help" title="Dossier <%= dossier.période %> créé mais pas envoyé">
+                <%= l(dossier.created_at.to_date) %>
+            </span>
+        <% else %>
+            <span class="<%= dossier.déposé? || dossier.non_conforme? || dossier.documents.any? ? 'text-warning' : 'text-error' %> hover:cursor-help" title="Dossier <%= dossier.période %> <%= dossier.workflow_state.humanize(capitalize: false) %>">
+                <%= l((dossier.first_mail_date || dossier.created_at).to_date) %>
+            </span>
+        <% end %>
+    </td>
     <td><%= time_ago_in_words(intervenant.created_at) %></td>
     <td>
         <% if policy(Intervenant).edit? %>
