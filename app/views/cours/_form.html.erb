@@ -62,6 +62,14 @@
                                 } %>
       </div>
 
+      <div class="flex flex-wrap <%= 'hidden' unless @cour.intervenant&.examen? %>" data-checkboxes-select-for-specific-intervenant-target="notify_exam_service">
+        <div class="sm:w-1/5"></div>
+        <div class="sm:w-1/2">
+          <%= check_box_tag :notify_exam_service, 1, params[:notify_exam_service] %>
+          <%= label_tag :notify_exam_service, "Informer service Examen ?" %>
+        </div>
+      </div>
+
       <% unless current_user.intervenant_permanent? %>
         <div class="flex flex-wrap">
           <%= f.label :intervenant_binome_id, "Intervenant en binôme", class: 'sm:w-1/5' %>

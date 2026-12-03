@@ -1,0 +1,7 @@
+<p style="margin-bottom: 0.5rem">
+  <b>ATTENTION !</b>
+  <br><br>
+  L’examen <b><%= @cour.nom_ou_ue %></b> du <b><%= l @cour.debut, format: :long %></b> vient d’être ajouté au planning ! Merci d’avance pour la prise en charge et l’organisation de cet examen.
+  <br><br>
+  <%= link_to "Voir les détails de l'examen", cour_url(@cour) %>
+</p>
