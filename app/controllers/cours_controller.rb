@@ -481,7 +481,7 @@ class CoursController < ApplicationController
             end
             next if invits.empty?
 
-            title = "[PLANNING] Proposition de surveillance d’examen(s) à l’IAE Paris-Sorbonne"
+            title = "[IAE-PARIS] SURVEILLANCES D'EXAMEN du #{ I18n.l invits.first.cour.debut.to_date }#{ " au #{ I18n.l invits.last.cour.debut.to_date }" if invits.last.cour.debut.to_date != invits.first.cour.debut.to_date }"
             mailer_response = InvitMailer.with(intervenant: surveillant, invits: invits, title: title).proposition_de_surveillance.deliver_now
 
             MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: surveillant.email, subject: "Proposition de surveillance", title: title)

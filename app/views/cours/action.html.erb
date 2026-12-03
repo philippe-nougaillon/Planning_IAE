@@ -371,6 +371,15 @@
     <% end %>
   <% elsif params[:action_name] == "Regrouper sur une seule Feuille de présence Edusign" %>
     <i>Attention : cette action va créer une seule feuille de présence pour tous les étudiants sur Edusign. La Synchronisation se fera dans la journée. Les modifications ultérieures ne seront pas prises en compte sur Edusign.</i>
+  <% elsif params[:action_name] == "Proposition de surveillance" && !@cours.all?(&:examen?) %>
+    <% wrong_parameter = true %>
+    <% if @cours.count == 1 %>
+      <p class="text-error">Le cours sélectionné n'est pas un examen</p>
+    <% else %>
+      <% @cours.reject(&:examen?).each do |c| %>
+        <p class="text-error">Le cours du <%= l(c.debut, format: :long) %> (<%= c.formation.nom %>) n'est pas un examen</p>
+      <% end %>
+    <% end %>
   <% elsif params[:action_name] == "Proposition de surveillance" %>
     <h3 class="text-2xl">Sélectionnez les surveillants</h3>
     <i>Un mail sera envoyé à chaque surveillant coché, pour chaque cours sélectionné. Un surveillant déjà invité pour un cours ne recevra pas de nouvelle invitation pour ce cours.</i>

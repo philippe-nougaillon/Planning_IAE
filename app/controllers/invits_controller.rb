@@ -6,12 +6,15 @@ class InvitsController < ApplicationController
   # GET /invits or /invits.json
   def index
     params[:sort_by] ||= 'Date'
+    params[:start_date] ||= Date.today.to_s if params[:cours_id].blank?
 
     @invits = Invit.all
-    unless current_user.id == ENV["SUPER_ADMIN_ID"].to_i
+    unless current_user.id == ENV["SUPER_ADMIN_ID"].to_i || current_user.administrateur?
       @invits = Invit
                   .where(user_id: current_user.id)
-                  .where.not("invits.workflow_state = 'non_retenue'") 
+                  .or(Invit.where(cour_id: Cour.where(formation_id: Formation.where(user_id: current_user.id).select(:id)).select(:id)))
+      @invits = @invits.or(Invit.surveillance) if current_user.exam_staff?
+      @invits = @invits.where.not("invits.workflow_state = 'non_retenue'")
     end
 
     unless params[:formation].blank?
@@ -36,7 +39,7 @@ class InvitsController < ApplicationController
     end
 
     unless params[:archive].blank?
-      @invits = Invit.where("invits.workflow_state = 'non_retenue'")   
+      @invits = @invits.where("invits.workflow_state = 'non_retenue'")   
     end
 
     unless params[:cours_id].blank?
@@ -169,8 +172,14 @@ class InvitsController < ApplicationController
 
   def relancer
     @invit.relancer!
-    # TODO : mettre l'état dans un mail_log
-    InvitMailer.with(invit: @invit).envoyer_invitation.deliver_now
+    if @invit.surveillance?
+      title = "[IAE-PARIS] RELANCE SURVEILLANCE D'EXAMEN"
+      mailer_response = InvitMailer.with(intervenant: @invit.intervenant, invits: [@invit], title: title).surveillance_follow_up.deliver_now
+    else
+      title = "[PLANNING] Proposition de créneaux pour placer vos cours #{ @invit.cour.formation.nom } à l’IAE Paris-Sorbonne"
+      mailer_response = InvitMailer.with(invit: @invit, title: title).envoyer_invitation.deliver_now
+    end
+    MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: @invit.intervenant.email, subject: "Relance", title: title)
     redirect_to invits_path, notice: "Invitation relancée avec succès."
   end
 
@@ -254,7 +263,7 @@ class InvitsController < ApplicationController
     # Pour les invitations de surveillance d'examen, notifie le service des examens
     # (ENV["EXAMEN_MAIL"]) de la réponse du surveillant (disponible / pas disponible).
     def notifier_examens_si_besoin(invit)
-      return unless invit.cour.examen? && ENV["EXAMEN_MAIL"].present?
+      return unless (invit.cour.examen? || invit.surveillance?) && ENV["EXAMEN_MAIL"].present?
 
       title = "[PLANNING] Réponse de surveillance : #{ invit.intervenant.nom_prenom } - #{ I18n.l invit.cour.debut, format: :long }"
       mailer_response = InvitMailer.with(invit: invit, title: title).informer_examens.deliver_now
@@ -267,13 +276,13 @@ class InvitsController < ApplicationController
       # Cas des examens : on n'affecte pas le surveillant comme intervenant du cours,
       # on l'ajoute comme option "surveillance" au cours. Plusieurs surveillants peuvent
       # être confirmés, on ne ferme donc pas les autres invitations en cours.
-      if cours.examen?
+      if cours.examen? || invit.surveillance?
         option = cours.options.build(catégorie: :surveillance_2,
                                      intervenant: invit.intervenant,
                                      user_id: current_user.id)
         if option.save
           invit.confirmer!
-          title = "[PLANNING] Confirmation de votre surveillance d’examen du #{ I18n.l cours.debut, format: :long }"
+          title = "[IAE-PARIS] SURVEILLANCES D'EXAMEN du #{ I18n.l cours.debut, format: :long }"
           mailer_response = InvitMailer.with(invit: invit, title: title).confirmation_surveillance.deliver_now
           MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: invit.intervenant.email, subject: "Confirmation surveillance", title: title)
           [true, "Invitation confirmée. Surveillant ajouté au cours et mail de confirmation envoyé."]
