@@ -46,18 +46,19 @@ namespace :invits do
                         .joins(:cour)
                         .where(cours: { intervenant_id: examens_ids })
                         .where("DATE(cours.debut) IN (?)", dates_cibles)
+                        .where.not(cours: { etat: Cour.etats.values_at(:annulé, :reporté) })
+                        .reorder("cours.debut")
 
-        invitations.find_each do | invit |
-            jours_restants = (invit.cour.debut.to_date - Date.today).to_i
-            title = "[PLANNING] Rappel : proposition de surveillance d’examen(s) #{ invit.cour.formation.nom } à l’IAE Paris-Sorbonne (J-#{ jours_restants })"
+        invitations.group_by { |invit| [invit.intervenant, (invit.cour.debut.to_date - Date.today).to_i] }.each do |(intervenant, jours_restants), invits|
+            title = "[IAE-PARIS] RELANCE SURVEILLANCE D'EXAMEN"
 
-            invit.relancer! if invit.can_relancer?
-            mailer_response = InvitMailer.with(invit: invit, title: title).envoyer_invitation.deliver_now
-            MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: invit.intervenant.email, subject: "Rappel surveillance (J-#{ jours_restants })", title: title)
+            invits.each { |invit| invit.relancer! if invit.can_relancer? }
+            mailer_response = InvitMailer.with(intervenant: intervenant, invits: invits, title: title).surveillance_follow_up.deliver_now
+            MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: intervenant.email, subject: "Rappel surveillance (J-#{ jours_restants })", title: title)
         end
 
         puts "-- Traitement terminé --"
-        puts "#{invitations.size} rappel(s) de surveillance envoyé(s)"
+        puts "#{invitations.size} invitation(s) de surveillance relancée(s)"
     end
 
     desc "Rappeler aux surveillants confirmés leurs surveillances d'examen (J-10 et J-5 avant la date de l'examen)"
@@ -80,15 +81,27 @@ namespace :invits do
                             .where.not(cours: { etat: Cour.etats.values_at(:annulé, :reporté) })
                             .includes(:intervenant, cour: [:formation, :salle])
 
-            options.group_by(&:intervenant).each do |surveillant, options_du_jour|
+            options.group_by do |option|
+                tiers_temps = option.cour.type_examen == "Examen Tiers-Temps"
+                same_exam = if option.cour.code_ue.present?
+                                { code_ue: option.cour.code_ue }
+                            elsif option.cour.nom.present?
+                                { nom: option.cour.nom }
+                            end
+                ordi_tablette = tiers_temps && same_exam.present? &&
+                                Cour.where(intervenant_id: examens_ids, formation_id: option.cour.formation_id).where(same_exam)
+                                    .where("DATE(cours.debut) = ?", date_cible)
+                                    .joins(:sujet).where(sujets: { ordi_tablette: true }).exists?
+                [option.intervenant, tiers_temps, ordi_tablette]
+            end.each do |(surveillant, tiers_temps, ordi_tablette), options_du_jour|
                 if surveillant.email.blank?
                     puts "!KO => Manque l'adresse email de '#{surveillant.nom_prenom}'"
                     next
                 end
 
                 cours = options_du_jour.map(&:cour).uniq.sort_by(&:debut)
-                title = "[PLANNING] Rappel : surveillance d’examen le #{ I18n.l date_cible, format: :long } (J-#{ jours })"
-                mailer_response = InvitMailer.with(intervenant: surveillant, cours: cours, jours: jours, title: title).rappel_surveillance.deliver_now
+                title = "[IAE-PARIS] RAPPEL SURVEILLANCE D'EXAMEN du #{ I18n.l cours.first.debut, format: :long }#{ ' (1/3 temps)' if tiers_temps }"
+                mailer_response = InvitMailer.with(intervenant: surveillant, cours: cours, tiers_temps: tiers_temps, ordi_tablette: ordi_tablette, title: title).rappel_surveillance.deliver_now
                 MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: surveillant.email, subject: "Rappel surveillance (J-#{ jours })", title: title)
                 nb_rappels += 1
             end
@@ -115,12 +128,13 @@ namespace :invits do
         @invits = Invit.where("DATE(invits.updated_at) = ?", Date.today - 1.day)
         if @invits.with_disponible_state.or(@invits.with_pas_disponible_state).any?
             # Envoyer à chaque gestionnaire
-            @invits.with_disponible_state
-                    .or(@invits.with_pas_disponible_state)
-                    .joins(:cour, :formation)
-                    .pluck('formations.user_id')
-                    .uniq
-                    .each do | gestionnaire_id |
+            User.where(id: @invits.with_disponible_state
+                                  .or(@invits.with_pas_disponible_state)
+                                  .joins(:cour, :formation)
+                                  .pluck('formations.user_id', 'invits.user_id')
+                                  .flatten)
+                .pluck(:id)
+                .each do | gestionnaire_id |
 
                 InvitMailer.with(gestionnaire_id: gestionnaire_id).informer_gestionnaire.deliver_now  
                 puts "Envoyé à gestionnaire #" + gestionnaire_id.to_s

@@ -4,11 +4,6 @@ class InvitMailerPreview < ActionMailer::Preview
     InvitMailer.with(invit: Invit.first).envoyer_invitation
   end
 
-  # Variante examen : invitation envoyée à un surveillant (contenu dédié surveillance)
-  def envoyer_invitation_examen
-    InvitMailer.with(invit: invit_examen, title: "[PLANNING] Proposition de surveillance d’examen(s)").envoyer_invitation
-  end
-
   # Notification envoyée à EXAMEN_MAIL quand un surveillant répond à une invitation d'examen
   def informer_examens
     invit = invit_examen
@@ -20,16 +15,32 @@ class InvitMailerPreview < ActionMailer::Preview
   def proposition_de_surveillance
     invits = Invit.where(categorie: :surveillance).limit(2).to_a
     invits = [invit_examen] if invits.empty?
-    InvitMailer.with(intervenant: invits.first.intervenant, invits: invits, title: "[PLANNING] Proposition de surveillance d’examen(s)").proposition_de_surveillance
+    InvitMailer.with(intervenant: invits.first.intervenant, invits: invits, title: "[IAE-PARIS] SURVEILLANCES D'EXAMEN du #{ I18n.l DateTime.now.to_date }").proposition_de_surveillance
+  end
+
+  def surveillance_follow_up
+    invits = Invit.where(categorie: :surveillance).limit(2).to_a
+    invits = [invit_examen] if invits.empty?
+    InvitMailer.with(intervenant: invits.first.intervenant, invits: invits, title: "[IAE-PARIS] RELANCE SURVEILLANCE D'EXAMEN").surveillance_follow_up
   end
 
   def confirmation_surveillance
-    InvitMailer.with(invit: invit_examen, title: "[PLANNING] Confirmation de votre surveillance d’examen").confirmation_surveillance
+    InvitMailer.with(invit: invit_examen, title: "[IAE-PARIS] SURVEILLANCES D'EXAMEN du #{ I18n.l DateTime.now, format: :long }").confirmation_surveillance
   end
 
   def rappel_surveillance
     cours = Cour.where(intervenant_id: Intervenant.examens_ids).order(:debut).last(2)
-    InvitMailer.with(intervenant: Intervenant.surveillants.first, cours: cours, jours: 10, title: "[PLANNING] Rappel : surveillance d’examen (J-10)").rappel_surveillance
+    InvitMailer.with(intervenant: Intervenant.surveillants.first, cours: cours, title: "[IAE-PARIS] RAPPEL SURVEILLANCE D'EXAMEN du #{ I18n.l cours.first.debut, format: :long }").rappel_surveillance
+  end
+
+  def rappel_surveillance_tiers_temps
+    cours = Cour.where(intervenant_id: ENV["INTERVENANT_EXAMEN_TIERS_TEMPS_ID"]).order(:debut).last(2)
+    InvitMailer.with(intervenant: Intervenant.surveillants.first, cours: cours, tiers_temps: true, title: "[IAE-PARIS] RAPPEL SURVEILLANCE D'EXAMEN du #{ I18n.l cours.first.debut, format: :long } (1/3 temps)").rappel_surveillance
+  end
+
+  def rappel_surveillance_tiers_temps_ordinateur
+    cours = Cour.where(intervenant_id: ENV["INTERVENANT_EXAMEN_TIERS_TEMPS_ID"]).order(:debut).last(2)
+    InvitMailer.with(intervenant: Intervenant.surveillants.first, cours: cours, tiers_temps: true, ordi_tablette: true, title: "[IAE-PARIS] RAPPEL SURVEILLANCE D'EXAMEN du #{ I18n.l cours.first.debut, format: :long } (1/3 temps)").rappel_surveillance
   end
 
   # def validation_invitation
