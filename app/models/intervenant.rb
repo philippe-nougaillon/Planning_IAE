@@ -99,6 +99,10 @@ class Intervenant < ApplicationRecord
 		self.cours.where(etat:Cour.etats[:confirmé]).count
 	end
 
+	def last_dossier
+		self.dossiers.reorder(période: :desc, created_at: :desc).first
+	end
+
 	def self.xls_headers
 		%w{Id Nom Prénom Email Statut Remise_dossier_srh Linkedin_url Titre1 Titre2 Spécialité Téléphone_fixe Téléphone_mobile Bureau Adresse CP Ville Créé_le Modifié_le Notifier? NbrHeuresCours}
 	end

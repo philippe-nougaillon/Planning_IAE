@@ -20,6 +20,8 @@ class Dossier < ApplicationRecord
 
   default_scope { order('dossiers.updated_at DESC') }                              
                               
+  after_save :store_validation_date, if: Proc.new { |dossier| dossier.saved_change_to_workflow_state?(to: VALIDE) }
+
   # WORKFLOW
 
   NOUVEAU = 'nouveau'
@@ -124,6 +126,10 @@ class Dossier < ApplicationRecord
   
   def style
     self.current_state.meta[:style]
+  end
+
+  def first_mail_date
+    self.audits.detect { |audit| Array(audit.audited_changes['workflow_state']).last == ENVOYE }&.created_at
   end
 
   def self.périodes
@@ -306,6 +312,10 @@ class Dossier < ApplicationRecord
   # only one candidate for an nice id; one random UDID
   def slug_candidates
     [SecureRandom.uuid]
+  end
+
+  def store_validation_date
+    self.intervenant.update_attribute(:remise_dossier_srh, Date.today)
   end
 
 end
