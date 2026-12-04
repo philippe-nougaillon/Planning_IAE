@@ -1,4 +1,4 @@
-<%= form_for(@formation) do |f| %>
+<%= form_for(@formation, html: { onsubmit: ("return (formation_code_analytique.value.trim() && formation_nomtauxtd.value) || confirm('ATTENTION : code analytique et/ou taux horaire non renseigné. Créer quand même ?')" if @formation.new_record?) }) do |f| %>
   <%= render partial: 'partials/errors', locals: { record: @formation } %>
 
   <div class="flex shadow p-4 gap-32 mb-8">

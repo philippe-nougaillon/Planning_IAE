@@ -22,7 +22,9 @@ class FormationsTest < ApplicationSystemTestCase
     fill_in 'formation_nbr_heures', with: formations(:MGEN_2021).nbr_heures
     select User.find(formations(:MGEN_2021).user_id).nom_et_prénom, from: 'formation_user_id'
 
-    click_on "Créer un(e) Formation"
+    accept_confirm do
+      click_on "Créer un(e) Formation"
+    end
 
     sleep(10)
     
