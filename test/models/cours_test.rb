@@ -79,7 +79,8 @@ class CoursTest < ActiveSupport::TestCase
         @cour_finance.etat = "confirmé"
 
         assert @cour_finance.invalid?
-        assert_equal ["en chevauchement (période, salle) avec le cours <a href='/cours/#{@cour_management_commercial.id}'>#{@cour_management_commercial.id}</a>"], @cour_finance.errors[:cours]
+        assert_equal ["en chevauchement (période, salle) avec le(s) cours suivant(s) : ##{@cour_management_commercial.id}"], @cour_finance.errors[:cours]
+        assert_equal [@cour_management_commercial], @cour_finance.errors.first.options[:overlaps].to_a
     end
 
     test "deux cours peuvent être dans la même salle de capacité = 0 (ex: en ligne)" do
@@ -101,7 +102,16 @@ class CoursTest < ActiveSupport::TestCase
         @cour_marketing.etat = "confirmé"
 
         assert @cour_marketing.invalid?
-        assert_equal ["en chevauchement (période, intervenant) avec le(s) cours ##{@cour_finance.id}"], @cour_marketing.errors[:cours]
+        assert_equal ["en chevauchement (période, intervenant) avec le(s) cours suivant(s) : ##{@cour_finance.id}"], @cour_marketing.errors[:cours]
+        assert_equal [@cour_finance], @cour_marketing.errors.first.options[:overlaps].to_a
+    end
+
+    test "le résumé d'un cours donne son nom, sa formation, ses intervenants et sa salle" do
+        @cour_cloture_module.nom = "Clôture"
+        @cour_cloture_module.salle_id = 1
+
+        assert_equal "Clôture, Master CGAO - JB 2021/2022, Thomas Marie, Dubois Florent, salle A1", @cour_cloture_module.summary
+        assert_equal "MGEN_2021, Dubois Florent", @cour_management_commercial.summary
     end
 
 

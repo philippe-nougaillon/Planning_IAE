@@ -5,7 +5,18 @@
     </h3>
     <ul>
       <% record.errors.each do |error| %>
-        <li><%= error.full_message.html_safe %></li>
+        <li>
+          <% if error.options[:overlaps] %>
+            <%= error.full_message.split('#').first %>
+            <ul class="list-disc ml-6">
+              <% error.options[:overlaps].each do |cours| %>
+                <li><%= link_to "##{cours.id}", cours, class: 'text-primary hover:underline' %> : <%= cours.summary %></li>
+              <% end %>
+            </ul>
+          <% else %>
+            <%= error.full_message.html_safe %>
+          <% end %>
+        </li>
       <% end %>
     </ul>
   </div>

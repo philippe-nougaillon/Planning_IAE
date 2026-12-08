@@ -180,6 +180,10 @@ class Cour < ApplicationRecord
     "#{self.nom} (#{self.formation.nbr_etudiants})" 
   end
 
+  def summary
+    [self.nom_ou_ue, self.formation.nom_promo, self.intervenant.nom_prenom, self.intervenant_binome&.nom_prenom, ("salle #{self.salle.nom}" if self.salle)].compact_blank.map(&:strip).join(', ')
+  end
+
   def url?
     # Correct URL ?
     self.nom =~ /https?:\/\/[\S]+/
@@ -503,11 +507,7 @@ class Cour < ApplicationRecord
       cours = cours.where.not(id:self.id).where.not(fin:self.debut).where.not(debut:self.fin)
 
       if cours.any?
-        cours_links = []
-        cours.each do |c| 
-          cours_links << "<a href='/cours/#{c.id}'>#{c.id}</a>"
-        end
-        errors.add(:cours, "en chevauchement (période, salle) avec le cours #{cours_links.join(',')}")
+        errors.add(:cours, "en chevauchement (période, salle) avec le(s) cours suivant(s) : ##{cours.pluck(:id).join(', #')}", overlaps: cours)
       end
     end  
 
@@ -535,7 +535,7 @@ class Cour < ApplicationRecord
                     .where.not(debut: self.fin)
 
       if cours.any?
-        errors.add(:cours, "en chevauchement (période, intervenant) avec le(s) cours ##{cours.pluck(:id).join(',')}")
+        errors.add(:cours, "en chevauchement (période, intervenant) avec le(s) cours suivant(s) : ##{cours.pluck(:id).join(', #')}", overlaps: cours)
       end
     end  
 
