@@ -49,6 +49,7 @@ class CoursController < ApplicationController
       session[:intervenant_id] = params[:intervenant_id] = nil
       session[:intervenant_nom] = params[:intervenant_nom] = nil
       session[:ue] = params[:ue] = nil
+      session[:course_name] = params[:course_name] = nil
       session[:week_number] = params[:week_number] = nil
       session[:start_date] = params[:start_date] = Date.today.to_s
       session[:start_date_mobile] = params[:start_date_mobile] = DateTime.now.at_beginning_of_day.to_s
@@ -63,6 +64,7 @@ class CoursController < ApplicationController
     params[:intervenant] ||= session[:intervenant]
     params[:intervenant_nom] ||= session[:intervenant_nom]
     params[:ue] ||= session[:ue]
+    params[:course_name] ||= session[:course_name]
     params[:etat] ||= session[:etat]
     params[:view] ||= session[:view]
     params[:filter] ||= session[:filter]
@@ -179,6 +181,10 @@ class CoursController < ApplicationController
       @cours = @cours.where(code_ue: params[:ue])
     end
 
+    unless params[:course_name].blank? || !user_signed_in?
+      @cours = @cours.where("COALESCE(NULLIF(TRIM(cours.nom), ''), (SELECT unites.nom FROM unites WHERE unites.formation_id = cours.formation_id AND unites.code = cours.code_ue LIMIT 1)) ILIKE ?", "%#{params[:course_name].strip}%")
+    end
+
     unless params[:ids].blank?
       # affiche les cours d'un ID donné
       @cours = Cour.where(id:params[:ids]).order(:debut)
@@ -217,6 +223,7 @@ class CoursController < ApplicationController
     session[:intervenant] = params[:intervenant]
     session[:intervenant_nom] = params[:intervenant_nom]
     session[:ue] = params[:ue]
+    session[:course_name] = params[:course_name]
     session[:start_date] = params[:start_date]
     session[:etat] = params[:etat]
     session[:view] = params[:view]
