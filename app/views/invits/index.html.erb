@@ -59,11 +59,13 @@
         <%= radio_button_tag :sort_by, 'MàJ', params[:sort_by] == 'MàJ', onchange: 'this.form.submit()' %> MàJ
       </div>
 
-      <div class="sm:w-1/12 px-4">
-        <%= label_tag :archive, "Archivées?" %>
-        <br>
-        <%= check_box_tag :archive, '1', params[:archive] == '1', onchange: 'this.form.submit()' %>
-      </div>
+      <% if current_user.id == ENV["SUPER_ADMIN_ID"].to_i || current_user.administrateur? %>
+        <div class="sm:w-1/12 px-4">
+          <%= label_tag :archive, "Archivées?" %>
+          <br>
+          <%= check_box_tag :archive, '1', params[:archive] == '1', onchange: 'this.form.submit()' %>
+        </div>
+      <% end %>
 
       <div class="sm:w-1/12 px-4">
         <%= label_tag :tout, "Tout?" %>

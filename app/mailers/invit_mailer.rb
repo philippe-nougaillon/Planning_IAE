@@ -32,11 +32,46 @@ class InvitMailer < ApplicationMailer
   end
 
   def proposition_de_surveillance
-    @invit = params[:invit]
-    mail(to: @invit.intervenant.email, 
+    @intervenant = params[:intervenant]
+    @invits = params[:invits]
+    mail(to: @intervenant.email,
          subject: params[:title]).tap do |message|
           message.mailgun_options = {
-            "tag" => [@invit.intervenant.email, "proposition_de_surveillance"]
+            "tag" => [@intervenant.email, "proposition_de_surveillance"]
+          }
+      end
+  end
+
+  def surveillance_follow_up
+    @intervenant = params[:intervenant]
+    @invits = params[:invits]
+    mail(to: @intervenant.email,
+         subject: params[:title]).tap do |message|
+          message.mailgun_options = {
+            "tag" => [@intervenant.email, "surveillance_follow_up"]
+          }
+      end
+  end
+
+  def confirmation_surveillance
+    @invit = params[:invit]
+    mail(to: @invit.intervenant.email,
+         subject: params[:title]).tap do |message|
+          message.mailgun_options = {
+            "tag" => [@invit.intervenant.email, "confirmation_surveillance"]
+          }
+      end
+  end
+
+  def rappel_surveillance
+    @intervenant = params[:intervenant]
+    @cours = params[:cours]
+    @tiers_temps = params[:tiers_temps]
+    @ordi_tablette = params[:ordi_tablette]
+    mail(to: @intervenant.email,
+         subject: params[:title]).tap do |message|
+          message.mailgun_options = {
+            "tag" => [@intervenant.email, "rappel_surveillance"]
           }
       end
   end

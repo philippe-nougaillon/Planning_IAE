@@ -46,8 +46,8 @@ class Cour < ApplicationRecord
 
   around_destroy :check_sujet_destroy, if: Proc.new { |cours| !cours.sujet_id.nil? }
 
-  scope :not_examens, -> { where.not(intervenant_id: ENV["INTERVENANTS_EXAMENS"]) }
-  scope :examens, -> { where(intervenant_id: ENV["INTERVENANTS_EXAMENS"]) }
+  scope :not_examens, -> { where.not(intervenant_id: Intervenant.examens_ids) }
+  scope :examens, -> { where(intervenant_id: Intervenant.examens_ids) }
 
   if ENV["SEND_EXAMEN_EMAILS"] == "true"
     after_create   :send_new_examen_email, if: Proc.new { |cours| cours.examen? }
@@ -178,6 +178,10 @@ class Cour < ApplicationRecord
 
   def nom_et_étudiants
     "#{self.nom} (#{self.formation.nbr_etudiants})" 
+  end
+
+  def summary
+    [self.nom_ou_ue, self.formation.nom_promo, self.intervenant.nom_prenom, self.intervenant_binome&.nom_prenom, ("salle #{self.salle.nom}" if self.salle)].compact_blank.map(&:strip).join(', ')
   end
 
   def url?
@@ -398,7 +402,7 @@ class Cour < ApplicationRecord
 
   def color_sujet
     case self.sujet&.workflow_state
-    when 'validé', 'archivé'
+    when 'validé', 'imprimé', 'archivé'
       "success"
     when 'déposé'
       "warning"
@@ -503,11 +507,7 @@ class Cour < ApplicationRecord
       cours = cours.where.not(id:self.id).where.not(fin:self.debut).where.not(debut:self.fin)
 
       if cours.any?
-        cours_links = []
-        cours.each do |c| 
-          cours_links << "<a href='/cours/#{c.id}'>#{c.id}</a>"
-        end
-        errors.add(:cours, "en chevauchement (période, salle) avec le cours #{cours_links.join(',')}")
+        errors.add(:cours, "en chevauchement (période, salle) avec le(s) cours suivant(s) : ##{cours.pluck(:id).join(', #')}", overlaps: cours)
       end
     end  
 
@@ -535,7 +535,7 @@ class Cour < ApplicationRecord
                     .where.not(debut: self.fin)
 
       if cours.any?
-        errors.add(:cours, "en chevauchement (période, intervenant) avec le(s) cours ##{cours.pluck(:id).join(',')}")
+        errors.add(:cours, "en chevauchement (période, intervenant) avec le(s) cours suivant(s) : ##{cours.pluck(:id).join(', #')}", overlaps: cours)
       end
     end  
 

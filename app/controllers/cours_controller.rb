@@ -49,6 +49,7 @@ class CoursController < ApplicationController
       session[:intervenant_id] = params[:intervenant_id] = nil
       session[:intervenant_nom] = params[:intervenant_nom] = nil
       session[:ue] = params[:ue] = nil
+      session[:course_name] = params[:course_name] = nil
       session[:week_number] = params[:week_number] = nil
       session[:start_date] = params[:start_date] = Date.today.to_s
       session[:start_date_mobile] = params[:start_date_mobile] = DateTime.now.at_beginning_of_day.to_s
@@ -63,6 +64,7 @@ class CoursController < ApplicationController
     params[:intervenant] ||= session[:intervenant]
     params[:intervenant_nom] ||= session[:intervenant_nom]
     params[:ue] ||= session[:ue]
+    params[:course_name] ||= session[:course_name]
     params[:etat] ||= session[:etat]
     params[:view] ||= session[:view]
     params[:filter] ||= session[:filter]
@@ -179,6 +181,10 @@ class CoursController < ApplicationController
       @cours = @cours.where(code_ue: params[:ue])
     end
 
+    unless params[:course_name].blank? || !user_signed_in?
+      @cours = @cours.where("COALESCE(NULLIF(TRIM(cours.nom), ''), (SELECT unites.nom FROM unites WHERE unites.formation_id = cours.formation_id AND unites.code = cours.code_ue LIMIT 1)) ILIKE ?", "%#{params[:course_name].strip}%")
+    end
+
     unless params[:ids].blank?
       # affiche les cours d'un ID donné
       @cours = Cour.where(id:params[:ids]).order(:debut)
@@ -217,6 +223,7 @@ class CoursController < ApplicationController
     session[:intervenant] = params[:intervenant]
     session[:intervenant_nom] = params[:intervenant_nom]
     session[:ue] = params[:ue]
+    session[:course_name] = params[:course_name]
     session[:start_date] = params[:start_date]
     session[:etat] = params[:etat]
     session[:view] = params[:view]
@@ -462,26 +469,40 @@ class CoursController < ApplicationController
         end
 
       when 'Proposition de surveillance'
-      invits_créées = 0
-      Intervenant.surveillants.each do |surveillant|
-        @cours.each do |cour|
-          invit = cour.invits.create!(user_id: current_user.id,
-                              intervenant_id: surveillant.id,
-                              categorie: "surveillance")
+        if params[:surveillants_id].blank?
+          flash[:alert] = "Aucun surveillant n'a été sélectionné, il ne s'est rien passé"
+        else
+          invits_créées = 0
+          invits_existantes = 0
+          Intervenant.surveillants.where(id: params[:surveillants_id].keys).each do |surveillant|
+            invits = []
+            @cours.each do |cour|
+              if cour.invits.exists?(intervenant_id: surveillant.id)
+                invits_existantes += 1
+                next
+              end
 
-          title = "[PLANNING] Proposition de surveillance d’examen(s) #{ cour.formation.nom } à l’IAE Paris-Sorbonne"
-          mailer_response = InvitMailer.with(invit:, title:).proposition_de_surveillance.deliver_now
+              invits << cour.invits.create!(user_id: current_user.id,
+                                            intervenant_id: surveillant.id,
+                                            categorie: "surveillance")
+            end
+            next if invits.empty?
 
-          MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: invit.intervenant.email, subject: "Proposition de surveillance", title: title)
-          
-          invits_créées += 1
+            title = "[IAE-PARIS] SURVEILLANCES D'EXAMEN du #{ I18n.l invits.first.cour.debut.to_date }#{ " au #{ I18n.l invits.last.cour.debut.to_date }" if invits.last.cour.debut.to_date != invits.first.cour.debut.to_date }"
+            mailer_response = InvitMailer.with(intervenant: surveillant, invits: invits, title: title).proposition_de_surveillance.deliver_now
+
+            MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: surveillant.email, subject: "Proposition de surveillance", title: title)
+
+            invits_créées += invits.size
+          end
+          if invits_créées > 0
+            @message_complémentaire = "#{ invits_créées } invitation.s créée.s avec succès"
+            @message_complémentaire += ", #{ invits_existantes } déjà envoyée.s ignorée.s" if invits_existantes > 0
+          else
+            flash[:alert] = "Aucune invitation créée : le.s surveillant.s sélectionné.s avaient déjà été invité.s pour ce.s cours"
+          end
         end
-      end
-      if invits_créées > 0
-        @message_complémentaire = "#{ invits_créées } invitation.s créée.s avec succès"
-      else
-        flash[:alert] = "Action annulée"
-      end
+
       when 'Intervertir'
         # il faut 2 cours
         if params[:cours_id].keys.count == 2
@@ -579,24 +600,32 @@ class CoursController < ApplicationController
         request.format = 'pdf'
 
       when 'Convocation étudiants PDF'
-        if @cours.count == 1 && @cours.first.examen?
+        if @cours.count == 1
           étudiants = Etudiant.where(id: etudiants_selected_ids)
           if étudiants.any?
             étudiants.each do |étudiant|
-              pdf = ExportPdf.new
-              pdf.convocation(@cours.first, étudiant, params[:papier], params[:calculatrice], params[:ordi_tablette], params[:téléphone], params[:dictionnaire], @cours.first.sujet&.commentaires)
-              title = "Convocation #{@cours.first.type_examen} - #{@cours.first.nom_ou_ue}"
-              mailer_response = EtudiantMailer.convocation(étudiant, pdf, @cours.first, title).deliver_now
-              MailLog.create(subject: "Convocation UE##{@cours.first.code_ue}", user_id: current_user.id, message_id: mailer_response.message_id, to: étudiant.email, cc: étudiant.formation.courriel, title: title)
+              if @cours.first.examen?
+                pdf = ExportPdf.new
+                pdf.convocation(@cours.first, étudiant, params[:papier], params[:calculatrice], params[:ordi_tablette], params[:téléphone], params[:dictionnaire], @cours.first.sujet&.commentaires)
+                title = "Convocation #{@cours.first.type_examen} - #{@cours.first.nom_ou_ue}"
+                mailer_response = EtudiantMailer.convocation(étudiant, pdf, @cours.first, title).deliver_now
+                MailLog.create(subject: "Convocation UE##{@cours.first.code_ue}", user_id: current_user.id, message_id: mailer_response.message_id, to: étudiant.email, cc: étudiant.formation.courriel, title: title)
+              else
+                pdf = ExportPdf.new(page_size: 'A4')
+                pdf.thesis_defense_notice(@cours.first, étudiant)
+                title = "Convocation - #{@cours.first.nom_ou_ue}"
+                mailer_response = EtudiantMailer.convocation_soutenance(étudiant, pdf, @cours.first, title).deliver_now
+                MailLog.create(subject: "Convocation Soutenance", user_id: current_user.id, message_id: mailer_response.message_id, to: étudiant.email, cc: étudiant.formation.courriel, title: title)
+              end
             end
-            if params[:etudiants_en_rattrapage_ids].present?
+            if params[:etudiants_en_rattrapage_ids].present? && @cours.first.examen?
               RedoublantNotificationJob.perform_later(@cours.first, params[:etudiants_en_rattrapage_ids], current_user.id)
             end
           else
             flash[:alert] = "Aucun étudiant n'a été sélectionné, il ne s'est rien passé"
           end
         else
-          flash[:alert] = 'Il y a plusieurs cours sélectionnés ou le cours n\'est pas un examen'
+          flash[:alert] = 'Il y a plusieurs cours sélectionnés'
         end
       when "Regrouper sur une seule Feuille de présence Edusign"
         etat = 3

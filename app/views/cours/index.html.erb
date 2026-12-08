@@ -27,27 +27,34 @@
 <div class="bs-container p-4 shadow mb-4">
   <%= form_tag cours_path, method: :get do %>
     <div class="flex flex-wrap">
-      <div class="sm:w-5/12 pr-2 flex flex-col justify-between">
+      <% if user_signed_in? %>
+        <div class="sm:w-3/12 pr-4 flex flex-col justify-between">
+          <%= label_tag :course_name, "Nom du cours" %>
+          <%= text_field_tag :course_name, params[:course_name], onchange: 'this.form.submit()', class: "input input-bordered input-sm w-full" %>
+        </div>
+      <% end %>
+
+      <div class="sm:w-4/12 pr-2 flex flex-col justify-between">
         <%= label_tag :formation %>   
         <%= select_tag :formation, grouped_options_for_select(Formation.for_select, params[:formation]), class: 'slim-select',
                         include_blank:true, onchange: 'this.form.submit()' %>
       </div>
 
-      <div class="sm:w-2/12 px-2 flex flex-col justify-between">
+      <div class="sm:w-1/12 px-2 flex flex-col justify-between">
         <%= label_tag :ue, "U.E." %>   
         <%= select_tag :ue, options_for_select((0..20), params[:ue]), class:'slim-select',
                         include_blank:true, onchange: 'this.form.submit()' %>
       </div>
       <% if user_signed_in? %>
-        <div class="sm:w-5/12 pl-2 flex flex-col justify-between">
+        <div class="sm:w-4/12 pl-2 flex flex-col justify-between">
           <%= label_tag :intervenant %>
           <div class="join w-full">
             <%= select_tag :intervenant, grouped_options_for_select(Intervenant.for_select, params[:intervenant]), 
                             class: "slim-select",
                             include_blank:true,
                             onchange: 'this.form.submit()' %>
-            <% if params.values.count(nil) < 5 %>
-              <%= button_tag name: 'commit', value: 'RàZ', class: "btn text-slate-500 btn-sm", title: "Remise à zéro des filtres" do %>
+            <% if params.values.count(nil) < 6 %>
+              <%= link_to cours_path(commit: 'RàZ'), class: "btn text-slate-500 btn-sm", title: "Remise à zéro des filtres", 'data-turbo': false do %>
                 <i class="fas fa-times"></i> 
                 RàZ
               <% end %>

@@ -24,16 +24,17 @@
   
 <div class="flex flex-wrap">
   <div class="relative flex-grow max-w-full flex-1">
-    <% bloc = 'A' %> 
+    <% type = nil %>
     <% if !user_signed_in? || !(current_user.role_number >= 1) %>
       <% salles = Salle.where(privée: false) %>
     <% else %>
       <% salles = Salle.all %>
     <% end %>
-    <% salles.where(bloc: ["P","Z"]).reorder(:bloc, :nom).each do |salle| %>
+    <% salles.where(bloc: ["P","Z"]).reorder(:bloc, :nom).sorted_by_type.each do |salle| %>
       <% @salle = salle %>
-      <% if bloc != salle.nom[0] %>
-        <% bloc = salle.nom[0] %>
+      <% if type != salle.description_formated_for_group_by %>
+        <% type = salle.description_formated_for_group_by %>
+        <h2 class="text-2xl mt-6 mb-2"><%= type %></h2>
       <% end %>
 
       <%= calendar partial: 'simple_calendar/week_rooms_calendar', 
