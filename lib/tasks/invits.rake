@@ -61,13 +61,13 @@ namespace :invits do
         puts "#{invitations.size} invitation(s) de surveillance relancée(s)"
     end
 
-    desc "Rappeler aux surveillants confirmés leurs surveillances d'examen (J-10 et J-5 avant la date de l'examen)"
+    desc "Rappeler aux surveillants confirmés leurs surveillances d'examen (J-2 avant la date de l'examen)"
     task :rappel_surveillants_examens, [:enregistrer] => :environment do |task, args|
 
         examens_ids = Intervenant.examens_ids
         next if examens_ids.blank?
 
-        jalons = [10, 5]
+        jalons = [2]
         nb_rappels = 0
 
         jalons.each do |jours|
