@@ -18,8 +18,11 @@ class EtudiantMailerPreview < ActionMailer::Preview
   end
 
   def convocation_soutenance
+    pdf = ExportPdf.new(page_size: 'A4')
     cour = Cour.where.not(intervenant_id: Intervenant.examens_ids).joins(:etudiants).last
-    EtudiantMailer.convocation_soutenance(cour.etudiants.first, cour, "Convocation - #{cour.nom_ou_ue}")
+    student = cour.etudiants.first
+    pdf.thesis_defense_notice(cour, student)
+    EtudiantMailer.convocation_soutenance(student, pdf, cour, "Convocation - #{cour.nom_ou_ue}")
   end
 
 end
