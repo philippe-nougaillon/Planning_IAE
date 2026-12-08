@@ -604,8 +604,10 @@ class CoursController < ApplicationController
                 mailer_response = EtudiantMailer.convocation(étudiant, pdf, @cours.first, title).deliver_now
                 MailLog.create(subject: "Convocation UE##{@cours.first.code_ue}", user_id: current_user.id, message_id: mailer_response.message_id, to: étudiant.email, cc: étudiant.formation.courriel, title: title)
               else
+                pdf = ExportPdf.new(page_size: 'A4')
+                pdf.thesis_defense_notice(@cours.first, étudiant)
                 title = "Convocation - #{@cours.first.nom_ou_ue}"
-                mailer_response = EtudiantMailer.convocation_soutenance(étudiant, @cours.first, title).deliver_now
+                mailer_response = EtudiantMailer.convocation_soutenance(étudiant, pdf, @cours.first, title).deliver_now
                 MailLog.create(subject: "Convocation Soutenance", user_id: current_user.id, message_id: mailer_response.message_id, to: étudiant.email, cc: étudiant.formation.courriel, title: title)
               end
             end

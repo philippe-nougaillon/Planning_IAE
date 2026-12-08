@@ -7,8 +7,9 @@ class ExportPdf
     #     @document ||= Prawn::Document.new(page_size: 'A4', page_layout: :landscape)
     # end
 
-    def initialize
+    def initialize(options = {})
         super()
+        @document = Prawn::Document.new(options)
         self.font_families.update("OpenSans" => {
             :normal => Rails.root.join("vendor/assets/fonts/Open_Sans/static/OpenSans/OpenSans-Regular.ttf"),
             :italic => Rails.root.join("vendor/assets/fonts/Open_Sans/static/OpenSans/OpenSans-Italic.ttf"),
@@ -908,6 +909,34 @@ class ExportPdf
         text "<color rgb='032E4D'>- l’interdiction de passer tout examen conduisant à l’obtention du baccalauréat pour une durée maximum de 5 ans ou d’un titre ou diplôme délivré par un établissement public dispensant des formations post-baccalauréat pour une durée maximum de 5 ans. Cette sanction peut être prononcée avec sursis si l’interdiction n’excède pas deux ans,</color>", inline_format: true
         text "<color rgb='032E4D'>- l’interdiction de prendre toute inscription dans un établissement public dispensant des formations post-baccalauréat pour une durée maximum de 5 ans.</color>", inline_format: true
 
+    end
+
+    def thesis_defense_notice(course, student)
+        font "OpenSans"
+        font_size 11
+
+        image "#{@image_path}/logo_iae_2.png", :height => 60, :position => :center
+        move_down @margin_down * 2
+        text "<color rgb='003255'><b>#{course.formation.nom.upcase}</b></color>", inline_format: true, size: 13, align: :center
+        move_down @margin_down
+        text "<color rgb='E97B18'><b>Convocation Soutenance de mémoire</b></color>", inline_format: true, size: 22, align: :center
+
+        move_down @margin_down
+        table([ ["<color rgb='003255'><b>Nom : #{student.nom}</b></color>", "<color rgb='003255'><b>Prénom : #{student.prénom}</b></color>"] ],
+            cell_style: { borders: [], inline_format: true, width: bounds.width / 2, size: 13, align: :center })
+
+        move_down @margin_down * 3
+        text "<color rgb='E97B18'><b>Le #{I18n.l course.debut.to_date} de #{course.debut.strftime('%Hh%M')} à #{course.fin.strftime('%Hh%M')}#{" en salle #{course.salle.nom}" if course.salle}</b></color>", inline_format: true, size: 14, align: :center
+
+        move_down @margin_down * 2
+        text "<color rgb='003255'>Les téléphones portables et tous les objets connectés (téléphones, montres, lunettes, oreillettes, ...) doivent être éteints tout au long de votre soutenance.</color>", inline_format: true, align: :justify
+
+        move_down @margin_down * 2
+        text "<color rgb='003255'><b>En cas de fraude,</b> et après la tenue d’une commission de discipline, <b>les sanctions administratives</b> encourues par les fraudeurs sont les suivantes :</color>", inline_format: true, align: :justify
+        text "<color rgb='003255'>- le blâme,</color>", inline_format: true, align: :justify
+        text "<color rgb='003255'>- la privation de toute mention portée sur le diplôme délivré au candidat admis,</color>", inline_format: true, align: :justify
+        text "<color rgb='003255'>- l’interdiction de passer tout examen ou diplôme délivré par un établissement public dispensant des formations post-baccalauréat pour une durée maximum de 5 ans. Cette sanction peut être prononcée avec sursis si l’interdiction n’excède pas deux ans,</color>", inline_format: true, align: :justify
+        text "<color rgb='003255'>- l’interdiction de prendre toute inscription dans un établissement public dispensant des formations post-baccalauréat pour une durée maximum de 5 ans.</color>", inline_format: true, align: :justify
     end
 
     def generate_feuille_emargement_signée(cours, étudiants_ids, étudiants_en_rattrapage_ids)

@@ -35,9 +35,10 @@ class EtudiantMailer < ApplicationMailer
 
     end
 
-    def convocation_soutenance(étudiant, cours, title)
+    def convocation_soutenance(étudiant, pdf, cours, title)
         @étudiant = étudiant
         @cours = cours
+        attachments['Convocation.pdf'] = pdf.render
 
         mail(to: @étudiant.email, cc: @étudiant.formation.courriel, subject: title).tap do |message|
             message.mailgun_options = {
