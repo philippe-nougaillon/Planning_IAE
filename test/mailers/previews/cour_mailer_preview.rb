@@ -9,4 +9,7 @@ class CourMailerPreview < ActionMailer::Preview
   def examen_supprimé
     CourMailer.with(cour: Cour.joins(:intervenant).where(intervenants: { id: Intervenant.examens_ids }).last).examen_supprimé
   end
+  def notify_exam_service
+    CourMailer.with(cour: Cour.joins(:intervenant).where(intervenants: { id: Intervenant.examens_ids }).last).notify_exam_service
+  end
 end
