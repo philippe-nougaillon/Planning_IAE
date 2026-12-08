@@ -1,19 +1,5 @@
 <div class="overflow-x-auto">
   <table class="table table-sm">
-    <thead class="bg-slate-100 border">
-      <tr>
-        <th>Salle</th>
-        <th>Places</th>
-        <th>Cours</th>
-        <% (@date..@date_fin).each do |d| %>
-          <th>
-            <%= l(d, format: :day).humanize %>
-            <%= d.day %>
-           </th>
-        <% end %> 
-      </tr>
-    </thead>
-
     <tfoot>
       <tr>
         <th colspan=21></th>
@@ -21,15 +7,17 @@
     </tfoot>
 
     <tbody>
-      <% bloc = 'P' %>
-      <% @salles.each do | salle | %>
+      <% type = nil %>
+      <% @salles.sorted_by_type.each do | salle | %>
         <% @cours = @cours_semaine.where(salle_id: salle.id) %>
 
-        <% if params[:bloc].blank? && salle.bloc != bloc %>
-          <% bloc = salle.bloc %>
-          <thead>
-            <tr class="bg-slate-100 border">
-              <th></th><th></th><th></th>
+        <% if salle.description_formated_for_group_by != type %>
+          <% type = salle.description_formated_for_group_by %>
+          <thead class="bg-slate-100 border">
+            <tr>
+              <th class="text-base text-base-content"><%= type %></th>
+              <th>Places</th>
+              <th>Cours</th>
               <% (@date..@date_fin).each do |d| %>
                 <th>
                   <%= l(d, format: :day).humanize %>

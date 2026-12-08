@@ -95,6 +95,11 @@ class Salle < ApplicationRecord
 				}
 	end
 
+	def self.sorted_by_type
+		types = ["Salle de cours", "Bureau enseignant", "Salle de réunion", "Accueil"]
+		self.all.sort_by.with_index { |salle, i| [types.index(salle.description_formated_for_group_by) || types.size, i] }
+	end
+
 	# Retourne la description appropriée pour le group_by
 	def description_formated_for_group_by
 		description = self.description_ponscarme

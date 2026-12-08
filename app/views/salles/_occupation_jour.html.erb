@@ -1,34 +1,23 @@
 <div class="overflow-x-auto lg:overflow-x-visible">
   <table class="table table-xs">
-    <thead class="bg-slate-100 border">
-      <tr>
-        <th>Salle</th>
-        <th>Places</th>
-        <th>Formations</th> 
-        <th>Cours</th>
-        <% @etendue_horaire.each_with_index do |heure, index| %>
-          <th class="text-center <%= "h-column-#{heure}" if ((@date == Date.today)) %>"><%= heure %>h</th>
-          <% if [4,9].include?(index) %><th></th><% end %>
-        <% end %>
-        <th></th>
-      </tr>
-    </thead>
-
     <tfoot>
       <tr><th colspan=21></th></tr>
     </tfoot>
 
     <tbody>
-      <% bloc = 'P' %>
-      <% @salles.each do | salle | %>
+      <% type = nil %>
+      <% @salles.sorted_by_type.each do | salle | %>
         <% cours = @cours.where(salle_id: salle.id) %>
         <% cours_count = cours.length %>
 
-        <% if params[:bloc].blank? && salle.bloc != bloc %>
-          <% bloc = salle.bloc %>
-          <thead>
-            <tr class="bg-slate-100 border">
-              <th colspan=4></th>
+        <% if salle.description_formated_for_group_by != type %>
+          <% type = salle.description_formated_for_group_by %>
+          <thead class="bg-slate-100 border">
+            <tr>
+              <th class="text-base text-base-content"><%= type %></th>
+              <th>Places</th>
+              <th>Formations</th>
+              <th>Cours</th>
               <% @etendue_horaire.each_with_index do |heure, index| %>
                 <th class="text-center <%= "h-column-#{heure}" if ((@date == Date.today)) %>"><%= heure %>h</th>
                 <% if [4,9].include?(index) %><th></th><% end %>
