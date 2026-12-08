@@ -51,7 +51,9 @@ class IntervenantsController < ApplicationController
     end
 
     @formations = Formation.not_archived.ordered.where(id: @invits.joins(:formation).pluck("formations.id").uniq)
-    @invits = @invits.joins(:cour).reorder('cours.debut').paginate(page: params[:page], per_page: 20)
+    @invits = @invits.joins(:cour).where("DATE(cours.debut) >= ?", Date.today).reorder('cours.debut')
+    @confirmed_invits = @invits.where(workflow_state: 'confirmée').paginate(page: params[:confirmed_page], per_page: 20)
+    @other_invits = @invits.where.not(workflow_state: 'confirmée').paginate(page: params[:page], per_page: 20)
   end
 
   # GET /intervenants/1
