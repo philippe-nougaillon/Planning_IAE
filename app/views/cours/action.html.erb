@@ -298,6 +298,9 @@
 
     </div>
   <% elsif ["Générer Feuille émargement PDF", "Générer Feuille émargement présences signées PDF","Générer Pochette Examen PDF", "Convocation étudiants PDF"].include?(params[:action_name]) %>
+    <% if @cours.count == 1 && params[:action_name] == "Convocation étudiants PDF" && !@cours.first.examen? %>
+      <p class="text-lg text-error italic mb-4">Le cours sélectionné n'est pas un examen : les étudiants recevront une convocation à la soutenance.</p>
+    <% end %>
     <% if ["Générer Feuille émargement PDF", "Générer Feuille émargement présences signées PDF"].include?(params[:action_name]) || (@cours.count == 1 && (@cours.first.examen? || params[:action_name] == "Convocation étudiants PDF")) %>
       <h3 class="text-2xl">Sélectionnez les étudiants</h3>
       <br>
@@ -359,9 +362,7 @@
         <%= check_box_tag :dictionnaire, @sujet&.dictionnaire, @sujet&.dictionnaire %>
         <%= label_tag :dictionnaire, "Dictionnaires autorisés ?" %>
         <br><br>
-      <% elsif @cours.count == 1 && params[:action_name] == "Convocation étudiants PDF" %>
-        <i>Le cours sélectionné n'est pas un examen : les étudiants recevront une convocation à la soutenance.</i>
-      <% else %>
+      <% elsif @cours.count != 1 || params[:action_name] == "Générer Pochette Examen PDF" %>
         <% wrong_parameter = true %>
         <% if @cours.count > 1 %>
           <p class="text-error">Vous ne pouvez pas sélectionner plusieurs cours en même temps</p>
