@@ -60,8 +60,8 @@ class CoursController < ApplicationController
     end
 
     params[:start_date] ||= session[:start_date]
-    params[:formation] ||= session[:formation]
-    params[:intervenant] ||= session[:intervenant]
+    params[:formation] = Array(params[:formation] || session[:formation]).compact_blank.presence
+    params[:intervenant] = Array(params[:intervenant] || session[:intervenant]).compact_blank.presence
     params[:intervenant_nom] ||= session[:intervenant_nom]
     params[:ue] ||= session[:ue]
     params[:course_name] ||= session[:course_name]
@@ -150,18 +150,15 @@ class CoursController < ApplicationController
     end
 
     unless params[:formation_id].blank?
-      params[:formation] = Formation.not_archived.find(params[:formation_id]).nom.rstrip
+      params[:formation] = [Formation.not_archived.find(params[:formation_id]).nom.rstrip]
     end
 
     unless params[:formation].blank?
-      formation_id = Formation.not_archived.find_by(nom:params[:formation].rstrip)
-      @cours = @cours.where(formation_id:formation_id)
+      @cours = @cours.where(formation_id: params[:formation].map { |name| Formation.not_archived.find_by(nom: name.rstrip) })
     end
 
     unless params[:intervenant].blank? || !user_signed_in?
-      intervenant = params[:intervenant].strip
-      intervenant_id = Intervenant.find_by(nom: intervenant.split(' ').first, prenom: intervenant.split(' ').last.rstrip)
-      @cours = @cours.where("intervenant_id = ? OR intervenant_binome_id = ?", intervenant_id, intervenant_id)
+      @cours = @cours.where("intervenant_id IN (:ids) OR intervenant_binome_id IN (:ids)", ids: params[:intervenant].map { |name| Intervenant.find_by(nom: name.split(' ').first, prenom: name.split(' ').last) })
     end
 
     unless params[:intervenant_id].blank?

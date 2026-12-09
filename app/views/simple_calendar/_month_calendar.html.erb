@@ -1,7 +1,7 @@
 <div class="simple-calendar">
   <div class="calendar-heading flex justify-center items-center gap-4">
     <%= link_to url_for(params
-                          .permit(:formation, :ue, :intervenant, :semaine, :start_date, :etat, :filter, :view)
+                          .permit(:ue, :semaine, :start_date, :etat, :filter, :view, formation: [], intervenant: [])
                           .merge(semaine:nil, start_date:params[:start_date].to_date - 1.month)), class: "btn btn-ghost" do %>
         <%= fa_icon 'chevron-circle-left' %>
     <% end %>
@@ -9,7 +9,7 @@
     <span class="calendar-title"><%= t('date.month_names')[start_date.month].humanize %> <%= start_date.year %></span>
 
     <%= link_to url_for(params
-                          .permit(:formation, :ue, :intervenant, :semaine, :start_date, :etat, :filter, :view)
+                          .permit(:ue, :semaine, :start_date, :etat, :filter, :view, formation: [], intervenant: [])
                           .merge(semaine:nil, start_date:params[:start_date].to_date + 1.month)), class: "btn btn-ghost" do %>
         <%= fa_icon 'chevron-circle-right' %>
     <% end %>

@@ -30,8 +30,9 @@
 
       <div class="sm:w-4/12 pr-2 flex flex-col justify-between">
         <%= label_tag :formation %>   
+        <%= hidden_field_tag 'formation[]' %>
         <%= select_tag :formation, grouped_options_for_select(Formation.for_select, params[:formation]), class: 'slim-select',
-                        include_blank:true, onchange: 'this.form.submit()' %>
+                        multiple: true, onchange: 'this.form.submit()' %>
       </div>
 
       <div class="sm:w-1/12 px-2 flex flex-col justify-between">
@@ -47,10 +48,11 @@
         </div>
         <div class="sm:w-4/12 pl-2 flex flex-col justify-between">
           <%= label_tag :intervenant %>
+          <%= hidden_field_tag 'intervenant[]' %>
           <div class="join w-full">
             <%= select_tag :intervenant, grouped_options_for_select(Intervenant.for_select, params[:intervenant]), 
                             class: "slim-select",
-                            include_blank:true,
+                            multiple: true,
                             onchange: 'this.form.submit()' %>
             <% if params.values.count(nil) < 6 %>
               <%= link_to cours_path(commit: 'RàZ'), class: "btn text-slate-500 btn-sm", title: "Remise à zéro des filtres", 'data-turbo': false do %>

@@ -1,6 +1,6 @@
 module CoursHelper
   def disabled_paginate?(params)
-    params[:formation].blank? && params[:intervenant].blank?
+    [params[:formation], params[:intervenant]].flatten.compact_blank.empty?
   end
 
   # Choix de catégories proposés dans le select, filtrés selon le rôle :
