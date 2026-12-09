@@ -27,12 +27,6 @@
 <div class="bs-container p-4 shadow mb-4">
   <%= form_tag cours_path, method: :get do %>
     <div class="flex flex-wrap">
-      <% if user_signed_in? %>
-        <div class="sm:w-3/12 pr-4 flex flex-col justify-between">
-          <%= label_tag :course_name, "Nom du cours" %>
-          <%= text_field_tag :course_name, params[:course_name], onchange: 'this.form.submit()', class: "input input-bordered input-sm w-full" %>
-        </div>
-      <% end %>
 
       <div class="sm:w-4/12 pr-2 flex flex-col justify-between">
         <%= label_tag :formation %>   
@@ -45,7 +39,12 @@
         <%= select_tag :ue, options_for_select((0..20), params[:ue]), class:'slim-select',
                         include_blank:true, onchange: 'this.form.submit()' %>
       </div>
+
       <% if user_signed_in? %>
+        <div class="sm:w-3/12 pr-4 flex flex-col justify-between">
+          <%= label_tag :course_name, "Intitulé du cours" %>
+          <%= text_field_tag :course_name, params[:course_name], onchange: 'this.form.submit()', class: "input input-bordered input-sm w-full" %>
+        </div>
         <div class="sm:w-4/12 pl-2 flex flex-col justify-between">
           <%= label_tag :intervenant %>
           <div class="join w-full">
