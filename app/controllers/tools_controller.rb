@@ -1104,21 +1104,13 @@ class ToolsController < ApplicationController
       end
     end 
 
-    @results = {}
     if @end_date.to_date < Salle.date_déménagement
-      salles_de_cours_ids = Salle.salles_de_cours_biopark.ids
+      rooms_by_type = { "Salle de cours" => Salle.salles_de_cours_biopark }
     else
-      salles_de_cours_ids = Salle.salles_de_cours.ids
+      rooms_by_type = { "Salle de cours" => Salle.salles_de_cours, "Bureau enseignant" => Salle.of_type("Bureau enseignant"), "Salle de réunion" => Salle.occupancy_rate_meeting_rooms }
     end
-    Cour.where("debut between DATE(?) AND DATE(?) AND salle_id IS NOT NULL", @start_date, @end_date).each do | c |
-      if salles_de_cours_ids.include?(c.salle_id)
-        salle = c.salle.nom
-        if @results[salle]
-          @results[salle] += c.duree.to_f
-        else
-          @results[salle] = c.duree.to_f
-        end
-      end
+    @results = rooms_by_type.transform_values do |rooms|
+      Cour.joins(:salle).where(salle: rooms).where("DATE(debut) between ? and ?", @start_date, @end_date).group("salles.nom").sum(:duree)
     end
   end
 

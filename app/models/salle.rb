@@ -14,14 +14,19 @@ class Salle < ApplicationRecord
 	# TODO : modifier ou remplacer le scope bureaux_profs en utilisant la fonction "description_ponscarme"
 	scope :bureaux_profs, -> { where(nom: ['300','300.A','300.B','301','301.A','301.B','302','302.A','302.B','303','303.A','303.B','304','304.A','304.B','305','305.A','305.B'])}
 	scope :salles_non_reservables_intervenants, -> { where(id: ENV.fetch('SALLES_NON_RESERVABLES_INTERVENANTS_IDS', '').split(',').map(&:strip)) }
+	scope :occupancy_rate_meeting_rooms, -> { where(id: ENV.fetch('OCCUPANCY_RATE_MEETING_ROOM_IDS', '').split(',').map(&:strip)) }
 
 	validates :nom, :bloc, :places, presence: true
 	validates :nom, uniqueness: true
 
 	def self.salles_de_cours
+		self.of_type("Salle de cours")
+	end
+
+	def self.of_type(type)
 		salles_ids = []
 		Salle.where(bloc: 'P').each do |salle|
-			salles_ids << salle.id if salle.description_formated_for_group_by == "Salle de cours"
+			salles_ids << salle.id if salle.description_formated_for_group_by == type
 		end
 		return Salle.where(id: salles_ids)
 	end

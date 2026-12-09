@@ -6,28 +6,30 @@
   soit <%= @nbr_jours %> jours 
 </div>
 
-<div class="overflow-x-auto">
-  <table class="table">
-    <thead class="bg-slate-100 border">
-      <th>Salle</th>
-      <th>Nbr heures de cours</th>
-      <th>Nbr heures dispo par salle</th>
-      <th>%</th>
-    </thead>
-    <tfoot>
-      <th /><th /><th /><th />
-    </tfoot>
-    <tbody>
-      <% @results.sort.each do |r| %>
-        <tr class="hover border">
-          <td><b><%= r.first %></b></td>
-          <td><%= r.last %></td>
-          <td><%= @nbr_heures_dispo_salle %></td>
-          <td><%= ((r.last * 100) / @nbr_heures_dispo_salle).to_i %> %</td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
-</div>
-<br>
+<% @results.each do |type, rooms| %>
+  <div class="overflow-x-auto">
+    <table class="table table-fixed">
+      <thead class="bg-slate-100 border">
+        <th class="text-base text-base-content"><%= type %></th>
+        <th>Nbr heures de cours</th>
+        <th>Nbr heures dispo par salle</th>
+        <th>%</th>
+      </thead>
+      <tfoot>
+        <th /><th /><th /><th />
+      </tfoot>
+      <tbody>
+        <% rooms.sort.each do |r| %>
+          <tr class="hover border">
+            <td><b><%= r.first %></b></td>
+            <td><%= r.last %></td>
+            <td><%= @nbr_heures_dispo_salle %></td>
+            <td><%= ((r.last * 100) / @nbr_heures_dispo_salle).to_i %> %</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <br>
+<% end %>
 
