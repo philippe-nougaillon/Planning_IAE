@@ -1,7 +1,7 @@
 <p style="margin-bottom: 0.5rem">
   Bonjour,
   <br><br>
-  Une commande vient d'être supprimée par <%= @cour.own_and_associated_audits.first.user.try(:nom_et_prénom) %> !
+  <%= @option.event? ? "Un évènement vient d'être supprimé" : "Une commande vient d'être supprimée" %> par <%= @cour.own_and_associated_audits.first.user.try(:nom_et_prénom) %> !
   <br><br>
 
   <%= l @cour.debut, format: :long %>
@@ -15,9 +15,9 @@
   <%= @cour.intervenant.nom_prenom %>
 
   <br><br>
-  Commande supprimée : <%= simple_format @old_commentaires %>
+  <%= @option.event? ? "Évènement supprimé" : "Commande supprimée" %> : <%= simple_format @old_commentaires %>
 
   <br><br>
-  <%= link_to "Voir toutes les commandes", tools_commandes_url %>
+  <%= render 'list_link' %>
 </p>
 

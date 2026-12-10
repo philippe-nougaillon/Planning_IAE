@@ -243,6 +243,15 @@ class ToolPolicy < ApplicationPolicy
     commandes?
   end
 
+  def events?
+    # Tous ceux qui gèrent les cours
+    CourPolicy.new(user, Cour).new?
+  end
+
+  def event_done?
+    user && (user.admin? || user.event_staff?)
+  end
+
   
   def edusign?
     user && user.super_admin?

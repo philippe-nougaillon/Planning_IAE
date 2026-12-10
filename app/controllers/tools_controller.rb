@@ -1513,25 +1513,20 @@ class ToolsController < ApplicationController
   end
 
   def commandes
-    if params[:archive].present?
-      @commandes = Cour.commandes_archivées
-    else
-      @commandes = Cour.commandes
-    end
-
-    if params[:search_cmd].present?
-      @commandes = @commandes.where("options.description ILIKE ?", "%#{params[:search_cmd]}%")
-    end
+    list_options(:commande)
   end
 
   def commande_fait
-    commande = Cour.find(params[:commande_id]).options.commande.first
-    commande.fait = true
-    commande.description.concat("\r\n\r\n")
-    commande.description.concat("Fait le #{l DateTime.now, format: :short}, #{current_user.nom_et_prénom}")
-    commande.save
+    mark_option_done(:commande, "Commande traitée avec succès")
+  end
 
-    redirect_to request.referrer, notice: "Commande traitée avec succès"
+  def events
+    list_options(:event)
+    render :commandes
+  end
+
+  def event_done
+    mark_option_done(:event, "Évènement traité avec succès")
   end
 
   def edusign
@@ -1596,5 +1591,29 @@ class ToolsController < ApplicationController
 
     def is_user_authorized
       authorize :tool
+    end
+
+    def list_options(category)
+      @category = category
+
+      if params[:archive].present?
+        @commandes = Cour.archived_with_option(category)
+      else
+        @commandes = Cour.upcoming_with_option(category)
+      end
+
+      if params[:search_cmd].present?
+        @commandes = @commandes.where("options.description ILIKE ?", "%#{params[:search_cmd]}%")
+      end
+    end
+
+    def mark_option_done(category, notice)
+      option = Option.where(catégorie: category).find(params[:option_id])
+      option.fait = true
+      option.description.concat("\r\n\r\n")
+      option.description.concat("Fait le #{l DateTime.now, format: :short}, #{current_user.nom_et_prénom}")
+      option.save
+
+      redirect_to request.referrer, notice: notice
     end
 end

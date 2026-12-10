@@ -54,19 +54,13 @@
         <% end %>
 
         <% if ENV["USER_COMMAND_AUTHORIZATION_IDS"]&.split(',')&.map(&:to_i)&.include?(current_user.id) %>
-          <li class="nav-item">
-            <% is_active = params[:action] == 'commandes' %>
-            <%= link_to tools_commandes_path, class: "flex items-center gap-1 py-0 text-#{ is_active ? 'primary' : 'base-content' }" do %>
-              <span class="material-symbols-outlined text-xl">
-                local_cafe
-              </span>
-              Commandes
-              <% commandes_count = Cour.joins(:options).where(options: {catégorie: :commande}).where.not("options.description ILIKE ?", '%Fait le%').count %>
-              <% if commandes_count > 0 %>
-                <span class="badge badge-info text-white"><%= commandes_count %></span>
-              <% end %>
-            <% end %>
-          </li>
+          <%= render 'partials/navbar_badge_item', label: 'Commandes', icon: 'local_cafe', path: tools_commandes_path, action: 'commandes',
+                      count: Cour.joins(:options).where(options: {catégorie: :commande}).where.not("options.description ILIKE ?", '%Fait le%').count %>
+        <% end %>
+
+        <% if current_user.event_staff? %>
+          <%= render 'partials/navbar_badge_item', label: 'Évènements', icon: 'celebration', path: tools_events_path, action: 'events',
+                      count: Cour.upcoming_with_option(:event).where(options: {fait: [nil, false]}).count %>
         <% end %>
 
       <% end %>

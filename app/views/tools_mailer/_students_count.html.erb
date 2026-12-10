@@ -1,0 +1,9 @@
+<% if @option.event? && @option.students_count %>
+  Nombre d'étudiants : <%= @option.students_count %>
+  <br>
+  <% if @option.extra_security_agent? %>
+    <b style="color:#dc2626">Prévoir un ADS supplémentaire</b>
+    <br>
+  <% end %>
+  <br>
+<% end %>

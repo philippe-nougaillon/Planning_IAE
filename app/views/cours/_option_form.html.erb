@@ -1,4 +1,4 @@
-<div class="nested-form-wrapper flex flex-wrap shadow-lg py-4 mb-4" data-new-record="<%= f.object.new_record? %>" data-controller="option-fields">
+<div class="nested-form-wrapper flex flex-wrap shadow-lg py-4 mb-4" data-new-record="<%= f.object.new_record? %>" data-controller="option-fields" data-option-fields-security-threshold-value="<%= Option::EXTRA_SECURITY_AGENT_THRESHOLD %>">
   <%= f.hidden_field :user_id, value: f.object.user_id || current_user.id %>
   <div class="flex w-full justify-between mb-2">
     <div class="sm:w-fit px-4">
@@ -21,6 +21,14 @@
       <%= f.label :description %>
       <%= f.text_area :description, class: 'textarea textarea-bordered textarea-sm w-full', required: true,
             data: { option_fields_target: 'description' } %>
+    </div>
+  </div>
+  <div class="sm:w-full px-4 hidden" data-option-fields-target="studentsField">
+    <div class="form-control">
+      <%= f.label :students_count, "Nombre d'étudiants" %>
+      <%= f.number_field :students_count, min: 1, class: 'input input-bordered input-sm w-full',
+            data: { option_fields_target: 'students', action: 'input->option-fields#checkStudents' } %>
+      <p class="hidden" data-option-fields-target="securityAlert">Message "Prévoir un ADS supplémentaire" ajouté au mail</p>
     </div>
   </div>
   <div class="sm:w-full px-4 hidden" data-option-fields-target="intervenantField">

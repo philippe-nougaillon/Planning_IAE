@@ -1,0 +1,11 @@
+<li class="nav-item">
+  <%= link_to path, class: "flex items-center gap-1 py-0 text-#{ params[:action] == action ? 'primary' : 'base-content' }" do %>
+    <span class="material-symbols-outlined text-xl">
+      <%= icon %>
+    </span>
+    <%= label %>
+    <% if count > 0 %>
+      <span class="badge badge-info text-white"><%= count %></span>
+    <% end %>
+  <% end %>
+</li>

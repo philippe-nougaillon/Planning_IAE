@@ -95,13 +95,7 @@
         <% end %>
 
         <% if (policy(cours).edit? || (current_user && current_user.accueil_vacataire?)) %>
-            <% if cours.options.commande.any? %>
-                <i title="<%= cours.options.commande.first.description %>" >
-                    <%= link_to tools_commandes_path do %>
-                        <%= fa_icon 'coffee', class: 'text-error' %>
-                    <% end %>
-                </i>
-            <% end %>
+            <%= render 'cours/logistics_icons', cours: cours %>
             <% if cours.options.surveillance.any? || cours.options.surveillance_2.any? %>
                 <i title="<%= cours.noms_surveillants.join(', ') %>" >
                     <%= link_to tools_liste_surveillants_examens_v2_path(start_date: cours.debut.to_date, end_date: cours.debut.to_date) do %>

@@ -1,10 +1,11 @@
 <tr class="hover">
+  <% option = commande.options.find_by(catégorie: @category) %>
   <% color = 'text-warning font-black' if (commande.debut.to_date - Date.today) <= 7 %>
   <% color = 'text-error font-black' if (commande.debut.to_date - Date.today) <= 2 %>
   <% color = 'text-base-100' if (commande.debut < DateTime.now) %>
 
   <td>
-    <% if commande.options.commande.first.fait? %>
+    <% if option.fait? %>
       <span class="text-success text-xl"><%= fa_icon('check') %></span>
     <% end %>
   </td>
@@ -22,18 +23,24 @@
     <% end %>
   </td>
   <td>
-    <%= simple_format commande.options.commande.first.description %>
+    <%= simple_format option.description %>
+    <% if option.event? && option.students_count %>
+      <b><%= option.students_count %></b> étudiant.s
+      <% if option.extra_security_agent? %>
+        <span class="badge badge-error text-white font-bold">Prévoir un ADS supplémentaire</span>
+      <% end %>
+    <% end %>
   </td>
   <td>
     <%= commande.formation.nom %>
     <br>
     <%= commande.intervenant.nom_prenom %>
   </td>
-  <td><%= commande.options.commande.first.user.nom_et_prénom %></td>
+  <td><%= option.user.nom_et_prénom %></td>
   <td>
-    <% if policy(:tool).commande_fait? %>
-      <% unless commande.options.commande.first.fait? %>
-        <%= link_to tools_commande_fait_path(commande_id: commande.id), class: 'btn btn-success btn-outline', data: { turbo_method: :get, turbo_confirm: "Confirmez-vous ?" } do %>
+    <% if option.event? ? policy(:tool).event_done? : policy(:tool).commande_fait? %>
+      <% unless option.fait? %>
+        <%= link_to (option.event? ? tools_event_done_path(option_id: option.id) : tools_commande_fait_path(option_id: option.id)), class: 'btn btn-success btn-outline', data: { turbo_method: :get, turbo_confirm: "Confirmez-vous ?" } do %>
           <span class="text-xl"><%= fa_icon('check') %></span>
         <% end %>
       <% end %>

@@ -1,14 +1,37 @@
 class ToolsMailerPreview < ActionMailer::Preview
   def nouvelle_commande
-    ToolsMailer.with(cour: Cour.joins(:options).where(options: {catégorie: :commande}).last).nouvelle_commande
+    ToolsMailer.with(option_params(commande, "Nouvelle commande")).nouvelle_commande
   end
   def commande_modifiée
-    ToolsMailer.with(cour: Cour.joins(:options).where(options: {catégorie: :commande}).last, old_commentaires: "thé * 2, café * 3").commande_modifiée
+    ToolsMailer.with(option_params(commande, "Commande modifiée")).commande_modifiée
   end
   def commande_supprimée
-    ToolsMailer.with(cour: Cour.joins(:options).where(options: {catégorie: :commande}).last, old_commentaires: "thé * 2, café * 3").commande_supprimée
+    ToolsMailer.with(option_params(commande, "Commande supprimée")).commande_supprimée
+  end
+  def new_event
+    ToolsMailer.with(option_params(event, "Nouvel évènement")).nouvelle_commande
+  end
+  def updated_event
+    ToolsMailer.with(option_params(event, "Évènement modifié")).commande_modifiée
+  end
+  def deleted_event
+    ToolsMailer.with(option_params(event, "Évènement supprimé")).commande_supprimée
   end
   def rappel_commandes
     ToolsMailer.with(cours: Cour.joins(:options).where(options: {catégorie: :commande}).last(5)).rappel_commandes
+  end
+
+  private
+
+  def commande
+    Option.commande.last
+  end
+
+  def event
+    Option.event.last || Option.new(catégorie: :event, cour: Cour.last, description: "Remise des diplômes", students_count: 120)
+  end
+
+  def option_params(option, label)
+    { cour: option.cour, option: option, old_commentaires: "thé * 2, café * 3", title: "[PLANNING] #{label} pour le #{I18n.l option.cour.debut, format: :long}" }
   end
 end

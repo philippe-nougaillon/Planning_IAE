@@ -8,7 +8,7 @@ module CoursHelper
   def option_category_choices(user)
     categories = Option.catégories.keys
     categories -= ["suivi_copies"] unless user.peut_gerer_suivi_copies?
-    categories
+    categories.map { |category| [category == "event" ? "évènement" : category, category] }
   end
 
   # Options affichables dans le formulaire d'un cours selon le rôle :
