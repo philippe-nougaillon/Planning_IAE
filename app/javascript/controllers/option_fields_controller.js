@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // La catégorie "surveillance_2" affiche le select d'intervenant ; les autres
 // catégories affichent le textarea de description.
 export default class extends Controller {
-  static targets = ["categorie", "descriptionField", "intervenantField", "description", "intervenant", "studentsField", "students", "securityAlert"]
+  static targets = ["categorie", "descriptionField", "intervenantField", "description", "intervenant", "studentsField", "students", "securityAlert", "userField", "user"]
   static values = { securityThreshold: Number }
 
   connect() {
@@ -16,10 +16,12 @@ export default class extends Controller {
   toggle() {
     const isSurveillance2 = this.categorieTarget.value === "surveillance_2"
     const isEvent = this.categorieTarget.value === "event"
+    const isLogistics = isEvent || this.categorieTarget.value === "commande"
 
     this.descriptionFieldTarget.classList.toggle("hidden", isSurveillance2)
     this.intervenantFieldTarget.classList.toggle("hidden", !isSurveillance2)
     this.studentsFieldTarget.classList.toggle("hidden", !isEvent)
+    this.userFieldTarget.classList.toggle("hidden", !isLogistics)
 
     // On évite de bloquer la soumission via un champ "required" caché.
     if (this.hasDescriptionTarget) {
@@ -33,6 +35,11 @@ export default class extends Controller {
     if (this.hasStudentsTarget) {
       this.studentsTarget.required = isEvent
       this.studentsTarget.disabled = !isEvent
+    }
+    // Masqué, le select "Demandeur" n'est pas envoyé : le champ caché user_id,
+    // placé avant lui, garde alors le demandeur d'origine.
+    if (this.hasUserTarget) {
+      this.userTarget.disabled = !isLogistics
     }
     this.checkStudents()
   }

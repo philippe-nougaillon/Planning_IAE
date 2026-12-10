@@ -60,7 +60,7 @@ class Option < ApplicationRecord
     case commande_status
     when 'modifiée'
       title = "[PLANNING] #{event? ? 'Évènement modifié' : 'Commande modifiée'} pour le #{I18n.l self.cour.debut, format: :long}"
-      mailer_response = ToolsMailer.with(cour: self.cour, option: self, old_commentaires: old_commentaires, title: title).commande_modifiée.deliver_now
+      mailer_response = ToolsMailer.with(cour: self.cour, option: self, old_commentaires: old_commentaires, old_user: User.find(user_id_before_last_save), title: title).commande_modifiée.deliver_now
     when 'supprimée'
       title = "[PLANNING] #{event? ? 'Évènement supprimé' : 'Commande supprimée'} pour le #{I18n.l self.cour.debut, format: :long}"
       mailer_response = ToolsMailer.with(cour: self.cour, option: self, old_commentaires: old_commentaires, title: title).commande_supprimée.deliver_now

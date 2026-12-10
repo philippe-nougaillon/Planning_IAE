@@ -28,10 +28,10 @@ class ToolsMailerPreview < ActionMailer::Preview
   end
 
   def event
-    Option.event.last || Option.new(catégorie: :event, cour: Cour.last, description: "Remise des diplômes", students_count: 120)
+    Option.event.last || Option.new(catégorie: :event, cour: Cour.last, user: User.first, description: "Remise des diplômes", students_count: 120)
   end
 
   def option_params(option, label)
-    { cour: option.cour, option: option, old_commentaires: "thé * 2, café * 3", title: "[PLANNING] #{label} pour le #{I18n.l option.cour.debut, format: :long}" }
+    { cour: option.cour, option: option, old_commentaires: "thé * 2, café * 3", old_user: User.first, title: "[PLANNING] #{label} pour le #{I18n.l option.cour.debut, format: :long}" }
   end
 end

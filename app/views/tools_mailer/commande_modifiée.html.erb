@@ -20,6 +20,11 @@
   <%= @option.event? ? "Ancien évènement" : "Ancienne commande" %> : <s><%= @old_commentaires %></s>
 
   <br><br>
+  Nouveau demandeur : <%= @option.user.nom_et_prénom %>
+  <br>
+  Ancien demandeur : <s><%= @old_user.nom_et_prénom %></s>
+
+  <br><br>
   <%= render 'list_link' %>
 </p>
 

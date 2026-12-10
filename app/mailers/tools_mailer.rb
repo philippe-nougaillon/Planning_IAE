@@ -15,6 +15,7 @@ class ToolsMailer < ApplicationMailer
     @cour = params[:cour]
     @option = params[:option]
     @old_commentaires = params[:old_commentaires]
+    @old_user = params[:old_user]
     mail(to: "logistique@iae.pantheonsorbonne.fr", 
       subject: params[:title]).tap do |message|
       message.mailgun_options = {

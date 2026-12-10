@@ -16,6 +16,7 @@
 
   <br><br>
   <%= @option.event? ? "Évènement supprimé" : "Commande supprimée" %> : <%= simple_format @old_commentaires %>
+  Demandeur : <%= @option.user.nom_et_prénom %>
 
   <br><br>
   <%= render 'list_link' %>
