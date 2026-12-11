@@ -4,7 +4,7 @@ namespace :examen do
     jours_rappel = [60, 30, 20, 10, 7, 5, 3]
 
     examens_groupe = Cour
-                .where("DATE(cours.debut) >= ?", Date.new(2025,12,01))
+                .where("cours.debut >= ?", Date.today)
                 .where(intervenant_id: ENV["INTERVENANT_EXAMENS_WITHOUT_TIERS_TEMPS_IDS"]&.split(',')&.map(&:to_i))
                 .order(:debut)
                 .group_by { |cour| [cour.debut, cour.intervenant_binome_id, cour.nom] }
