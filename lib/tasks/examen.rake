@@ -29,7 +29,7 @@ namespace :examen do
         end
         
         # Le sujet doit avoir un workflow correspondant à une relance ou à envoyer ou non comforme
-        if !['déposé', 'validé', 'archivé'].include?(sujet.workflow_state)
+        if sujet.can_relancer?
           SujetExamenJob.perform_later(model_examen, sujet, nombre_jours)
         end
       end
