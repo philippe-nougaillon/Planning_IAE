@@ -5,7 +5,7 @@ namespace :examen do
 
     examens_groupe = Cour
                 .where("cours.debut >= ?", Date.today)
-                .where(intervenant_id: ENV["INTERVENANT_EXAMENS_WITHOUT_TIERS_TEMPS_IDS"]&.split(',')&.map(&:to_i))
+                .where(intervenant_id: Intervenant.examens_ids)
                 .order(:debut)
                 .group_by { |cour| [cour.debut, cour.intervenant_binome_id, cour.nom] }
 
@@ -18,26 +18,23 @@ namespace :examen do
       # Si le nombre de jours restant avant la date d'examen atteint le seuil de relance, envoyer le mail de rappel correspondant
       if jours_rappel.include?(nombre_jours)
 
-        # Création du sujet si pas existant et affectation aux cours concernés
-        sujet = model_examen.sujet
-        unless sujet.present?
-          sujet = Sujet.create
-          cours_examen.each do |examen|
-            examen.sujet_id = sujet.id
-            examen.save(validate: false)
-          end
+        # Sujet commun aux cours concernés : le plus avancé dans le workflow, créé si pas existant
+        sujet = cours_examen.filter_map(&:sujet).min_by { |sujet| [Sujet::STATES_MOST_ADVANCED_FIRST.index(sujet.workflow_state), sujet.id] } || Sujet.create
+        cours_examen.reject { |examen| examen.sujet_id == sujet.id }.each do |examen|
+          examen.sujet_id = sujet.id
+          examen.save(validate: false)
         end
-        
+
         # Le sujet doit avoir un workflow correspondant à une relance ou à envoyer ou non comforme
         if sujet.can_relancer?
-          SujetExamenJob.perform_later(model_examen, sujet, nombre_jours)
+          SujetExamenJob.perform_later(sujet.cour, sujet, nombre_jours)
         end
       end
     end
   end
 
   task archiver_sujet_passe: :environment do
-    examen_yesterday = Cour.where("DATE(cours.fin) < ?", Date.today).where(intervenant_id: ENV["INTERVENANT_EXAMENS_WITHOUT_TIERS_TEMPS_IDS"]&.split(',')&.map(&:to_i))
+    examen_yesterday = Cour.where("DATE(cours.fin) < ?", Date.today).where(intervenant_id: Intervenant.examens_ids)
     examen_yesterday.each do |cour|
       if sujet = cour.sujet
         # Archive le sujet des examens passés
