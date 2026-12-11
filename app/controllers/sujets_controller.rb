@@ -220,7 +220,8 @@ class SujetsController < ApplicationController
 
     # Use callbacks to share common setup or constraints between actions.
     def set_sujet
-      @sujet = Sujet.find_by(slug: params[:id])
+      #Pour l'instant, on redirige si un sujet n'a plus de cours attaché
+      @sujet = Sujet.joins(:cours).find_by(slug: params[:id])
       if @sujet.nil?
         redirect_to root_path, alert: "Élément introuvable"
       end
