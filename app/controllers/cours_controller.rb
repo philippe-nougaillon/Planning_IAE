@@ -50,7 +50,7 @@ class CoursController < ApplicationController
       session[:intervenant_nom] = params[:intervenant_nom] = nil
       session[:ue] = params[:ue] = nil
       session[:course_name] = params[:course_name] = nil
-      session[:week_number] = params[:week_number] = nil
+      session[:end_date] = params[:end_date] = nil
       session[:start_date] = params[:start_date] = Date.today.to_s
       session[:start_date_mobile] = params[:start_date_mobile] = DateTime.now.at_beginning_of_day.to_s
       session[:etat] = params[:etat] = nil
@@ -60,6 +60,7 @@ class CoursController < ApplicationController
     end
 
     params[:start_date] ||= session[:start_date]
+    params[:end_date] ||= session[:end_date]
     params[:formation] = Array(params[:formation] || session[:formation]).compact_blank.presence
     params[:intervenant] = Array(params[:intervenant] || session[:intervenant]).compact_blank.presence
     params[:intervenant_nom] ||= session[:intervenant_nom]
@@ -77,36 +78,14 @@ class CoursController < ApplicationController
       @cours = @cours.where.not(salle_id: salles_privées_ids).or(@cours.where(salle_id: nil))
     end
 
-    # Si N° de semaine, afficher le premier jour de la semaine choisie, sinon date du jour
-    unless params[:week_number].blank?
-      raw = params[:week_number].to_s.strip
+    if params[:start_date].present?
       begin
-        if raw.match?(/^\d{4}-W\d{1,2}$/)
-          # Format "2025-W38"
-          year, week = raw.split('-')
-        elsif raw.match?(/^\d{1,2}$/)
-          # Format "38"
-          year = Date.today.year
-          week = raw
-        else
-          raise ArgumentError, "Format de semaine invalide"
-        end
-
-        week_number = week.gsub('W', '').to_i
-        @date = Date.commercial(year.to_i, week_number, 1)
-      rescue ArgumentError => e
-        @date = Date.today.beginning_of_week
-      end
-    else
-      if params[:start_date].present?
-        begin
-          @date = Date.parse(params[:start_date])
-        rescue
-          @date = Date.today
-        end
-      else
+        @date = Date.parse(params[:start_date])
+      rescue
         @date = Date.today
       end
+    else
+      @date = Date.today
     end
     params[:start_date] = @date.to_s
 
@@ -137,12 +116,13 @@ class CoursController < ApplicationController
         params[:view] = 'list'
         @alert = Alert.visibles.first
         unless params[:filter] == 'all'
-          if params[:week_number].present?
-            @cours = @cours.where("cours.debut BETWEEN DATE(?) AND DATE(?)", @date, @date + 7.day)
-          elsif selected_datetime
+          if selected_datetime
             @cours = @cours.where("cours.debut >= ?", l(selected_datetime, format: :sql))
           else
             @cours = @cours.where("cours.debut >= DATE(?)", @date)
+          end
+          if params[:end_date].present?
+            @cours = @cours.where("DATE(cours.debut) <= DATE(?)", params[:end_date])
           end
         else
           @date = nil
@@ -222,6 +202,7 @@ class CoursController < ApplicationController
     session[:ue] = params[:ue]
     session[:course_name] = params[:course_name]
     session[:start_date] = params[:start_date]
+    session[:end_date] = params[:end_date]
     session[:etat] = params[:etat]
     session[:view] = params[:view]
     session[:filter] = params[:filter]
