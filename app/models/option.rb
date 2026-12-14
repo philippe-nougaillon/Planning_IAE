@@ -20,6 +20,9 @@ class Option < ApplicationRecord
   # Pour surveillance_2, on impose un intervenant et on évite les doublons sur le cours.
   validates :intervenant_id, presence: true, uniqueness: {scope: [:cour_id]}, if: :surveillance_2?
 
+  DONE_STAMP = /\r\n\r\nFait le [^\r\n]*/
+
+  before_save     :mark_undone, if: Proc.new { |option| option.fait? && option.description.gsub(DONE_STAMP, '') != option.description_was.gsub(DONE_STAMP, '') }
   around_update   :check_send_commande_email, if: Proc.new { |option| option.logistics? }
   after_create    :check_send_new_commande_email, if: Proc.new { |option| option.logistics? }
   around_destroy  :send_delete_commande_email, if: Proc.new { |option| option.logistics? }
@@ -84,5 +87,10 @@ class Option < ApplicationRecord
     to = "logistique@iae.pantheonsorbonne.fr"
     mailer_response = ToolsMailer.with(cour: self.cour, title: title, to: to).nouvelle_fusion.deliver_now
     MailLog.create(user_id: self.audits.first.user_id, message_id: mailer_response.message_id, to: to, subject: "Fusion ajoutée", title: title)
+  end
+
+  def mark_undone
+    self.fait = false
+    self.description = description.gsub(DONE_STAMP, '')
   end
 end

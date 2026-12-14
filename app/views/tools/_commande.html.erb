@@ -39,7 +39,11 @@
   <td><%= option.user.nom_et_prénom %></td>
   <td>
     <% if option.event? ? policy(:tool).event_done? : policy(:tool).commande_fait? %>
-      <% unless option.fait? %>
+      <% if option.fait? %>
+        <%= link_to (option.event? ? tools_event_undone_path(option_id: option.id) : tools_order_undone_path(option_id: option.id)), class: 'btn btn-error btn-outline', title: "Annuler « fait »", data: { turbo_method: :get, turbo_confirm: "Confirmez-vous ?" } do %>
+          <span class="text-xl"><%= fa_icon('times') %></span>
+        <% end %>
+      <% else %>
         <%= link_to (option.event? ? tools_event_done_path(option_id: option.id) : tools_commande_fait_path(option_id: option.id)), class: 'btn btn-success btn-outline', data: { turbo_method: :get, turbo_confirm: "Confirmez-vous ?" } do %>
           <span class="text-xl"><%= fa_icon('check') %></span>
         <% end %>

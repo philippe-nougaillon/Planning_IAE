@@ -1520,6 +1520,10 @@ class ToolsController < ApplicationController
     mark_option_done(:commande, "Commande traitée avec succès")
   end
 
+  def order_undone
+    mark_option_undone(:commande, "Commande remise à traiter")
+  end
+
   def events
     list_options(:event)
     render :commandes
@@ -1527,6 +1531,10 @@ class ToolsController < ApplicationController
 
   def event_done
     mark_option_done(:event, "Évènement traité avec succès")
+  end
+
+  def event_undone
+    mark_option_undone(:event, "Évènement remis à traiter")
   end
 
   def edusign
@@ -1612,6 +1620,14 @@ class ToolsController < ApplicationController
       option.fait = true
       option.description.concat("\r\n\r\n")
       option.description.concat("Fait le #{l DateTime.now, format: :short}, #{current_user.nom_et_prénom}")
+      option.save
+
+      redirect_to request.referrer, notice: notice
+    end
+
+    def mark_option_undone(category, notice)
+      option = Option.where(catégorie: category).find(params[:option_id])
+      option.mark_undone
       option.save
 
       redirect_to request.referrer, notice: notice

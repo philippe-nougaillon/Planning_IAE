@@ -243,6 +243,10 @@ class ToolPolicy < ApplicationPolicy
     commandes?
   end
 
+  def order_undone?
+    commande_fait?
+  end
+
   def events?
     # Tous ceux qui gèrent les cours
     CourPolicy.new(user, Cour).new?
@@ -250,6 +254,10 @@ class ToolPolicy < ApplicationPolicy
 
   def event_done?
     user && (user.admin? || user.event_staff?)
+  end
+
+  def event_undone?
+    event_done?
   end
 
   
