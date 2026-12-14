@@ -11,7 +11,8 @@ class EtudiantMailerPreview < ActionMailer::Preview
 
   def convocation
     pdf = ExportPdf.new
-    cour = Cour.where(intervenant_id: Intervenant.examens_ids).last
+    # un cours qui a au moins un étudiant, sinon ça crash
+    cour = Cour.where(intervenant_id: Intervenant.examens_ids).joins(:etudiants).last
     etudiant = cour.etudiants.first
     pdf.convocation(cour, etudiant, true, false, false, true, false, "mon super commentaire")
     EtudiantMailer.convocation(etudiant, pdf, cour, "Convocation #{cour.type_examen} - #{cour.nom_ou_ue}")
