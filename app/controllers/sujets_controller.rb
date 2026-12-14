@@ -1,5 +1,6 @@
 class SujetsController < ApplicationController
   before_action :set_sujet, only: %i[ show edit update destroy deposer deposer_done deposer_admin valider rejeter imprimer ]
+  before_action -> { authenticate_user! unless @sujet.can_déposer? }, only: :show
   before_action :is_user_authorized
   skip_before_action :authenticate_user!, only: %i[ show deposer deposer_done]
 
@@ -133,7 +134,7 @@ class SujetsController < ApplicationController
       if @sujet.valid?
         if @sujet.can_déposer?
           @sujet.update(sujet_params)
-          @sujet.update(workflow_state: "validé", nbr_copies: params[:nombre_copies])
+          @sujet.update(workflow_state: "validé", nbr_copies: params[:nombre_copies], a3: params[:a3] == "1", recto_verso: params[:recto_verso] == "1", user_id: params[:user_id])
 
           if demander_impression
             redirect_to sujet_path(@sujet), notice: "Sujet enregistré avec succès. Demande d'impression envoyée."
@@ -157,6 +158,9 @@ class SujetsController < ApplicationController
         redirect_to @sujet, alert: "Indiquez le nombre de copies à imprimer pour valider le sujet."
       elsif @sujet.can_valider?
         @sujet.nbr_copies = params[:nombre_copies].to_i
+        @sujet.a3 = params[:a3] == "1"
+        @sujet.recto_verso = params[:recto_verso] == "1"
+        @sujet.user_id = params[:user_id]
         @sujet.valider!
 
         ValidationSujetJob.perform_later(@sujet, current_user&.id)
@@ -202,7 +206,12 @@ class SujetsController < ApplicationController
   def imprimer
     if (@sujet.can_imprimer? || @sujet.imprimé?) && @sujet.sujet.attached?
       @sujet.imprimer! if @sujet.can_imprimer?
-      redirect_to rails_blob_path(@sujet.sujet, disposition: "attachment")
+      if params[:from] == "show"
+        flash[:download] = rails_blob_path(@sujet.sujet, disposition: "attachment")
+        redirect_to @sujet, notice: "Téléchargement du sujet en cours."
+      else
+        redirect_to rails_blob_path(@sujet.sujet, disposition: "attachment")
+      end
     else
       redirect_back fallback_location: sujets_path, alert: "Le sujet ne peut pas être téléchargé."
     end
@@ -212,8 +221,7 @@ class SujetsController < ApplicationController
     def demander_impression
       return false if ENV["IMPRESSION_SUJETS_MAIL"].blank?
 
-      examen = @sujet.cour
-      title = "[PLANNING] Impression de #{@sujet.nbr_copies_avec_ajout} copies du sujet d'examen du #{I18n.l examen.debut.to_date, format: :long} à #{I18n.l examen.debut, format: :heures_log}"
+      title = "[PLANNING] Impression sujet d'examen"
       mailer_response = IntervenantMailer.impression_sujet(@sujet, title).deliver_now
       MailLog.create(user_id: current_user&.id || 0, message_id: mailer_response.message_id, to: ENV["IMPRESSION_SUJETS_MAIL"], subject: "Impression Sujet Examen", title: title)
     end

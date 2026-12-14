@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_08_140000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_14_111214) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_stat_statements"
   enable_extension "plpgsql"
@@ -639,8 +639,12 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_140000) do
     t.string "commentaires"
     t.integer "nbr_copies"
     t.bigint "cour_id"
+    t.boolean "a3", default: false
+    t.boolean "recto_verso", default: false
+    t.bigint "user_id"
     t.index ["cour_id"], name: "index_sujets_on_cour_id"
     t.index ["mail_log_id"], name: "index_sujets_on_mail_log_id"
+    t.index ["user_id"], name: "index_sujets_on_user_id"
   end
 
   create_table "unites", id: :serial, force: :cascade do |t|
@@ -754,6 +758,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_08_140000) do
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "sujets", "cours"
   add_foreign_key "sujets", "mail_logs"
+  add_foreign_key "sujets", "users"
   add_foreign_key "vacation_activite_tarifs", "vacation_activites"
   add_foreign_key "vacations", "vacation_activites"
 

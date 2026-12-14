@@ -83,9 +83,7 @@
       <td></td>
     <% end %>
   <% end %>
-  <% unless @imprimeur %>
-    <td><%= link_to 'Voir', sujet, class: 'text-primary hover:underline', 'data-turbo': false %></td>
-  <% end %>
+  <td><%= link_to 'Voir', sujet, class: 'text-primary hover:underline', 'data-turbo': false %></td>
   <% if current_user.intervenant? %>
     <td>
       <% if policy(sujet).edit? %>

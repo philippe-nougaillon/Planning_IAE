@@ -8,6 +8,7 @@ class Sujet < ApplicationRecord
   friendly_id :slug_candidates, use: :slugged
 
   belongs_to :mail_log, optional: true
+  belongs_to :user, optional: true
   
   has_many :cours
   has_many :formations, through: :cours

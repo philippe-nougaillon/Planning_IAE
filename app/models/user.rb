@@ -123,6 +123,10 @@ class User < ApplicationRecord
       .include?(id)
   end
 
+  def self.exam_staff
+    kept.where(id: ENV['EXAMEN_STAFF_IDS'].to_s.split(','))
+  end
+
   def event_staff?
     ENV['USER_EVENT_AUTHORIZATION_IDS']
       .to_s
