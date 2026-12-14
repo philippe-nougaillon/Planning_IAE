@@ -1,4 +1,4 @@
-<div class="nested-form-wrapper flex flex-wrap shadow-lg py-4 mb-4" data-new-record="<%= f.object.new_record? %>" data-controller="option-fields" data-option-fields-security-threshold-value="<%= Option::EXTRA_SECURITY_AGENT_THRESHOLD %>">
+<div class="nested-form-wrapper flex flex-wrap shadow-lg py-4 mb-4" data-new-record="<%= f.object.new_record? %>" data-controller="option-fields" data-action="change@window->option-fields#checkStudents:capture">
   <%= f.hidden_field :user_id, value: f.object.user_id || current_user.id, id: nil %>
   <div class="flex w-full justify-between mb-2">
     <div class="sm:w-fit px-4">

@@ -7,7 +7,6 @@ import { Controller } from "@hotwired/stimulus"
 // catégories affichent le textarea de description.
 export default class extends Controller {
   static targets = ["categorie", "descriptionField", "intervenantField", "description", "intervenant", "studentsField", "students", "securityAlert", "userField", "user"]
-  static values = { securityThreshold: Number }
 
   connect() {
     this.toggle()
@@ -45,6 +44,7 @@ export default class extends Controller {
   }
 
   checkStudents() {
-    this.securityAlertTarget.classList.toggle("hidden", !(this.studentsTarget.value > this.securityThresholdValue))
+    const salle = document.getElementById("cour_salle_id")?.selectedOptions[0]
+    this.securityAlertTarget.classList.toggle("hidden", !salle?.dataset.places || salle.dataset.bloc == "Z" || this.studentsTarget.value <= parseInt(salle.dataset.places))
   }
 }

@@ -46,6 +46,16 @@ class ToolsMailer < ApplicationMailer
     end
   end
 
+  def extra_security_agent
+    @cours = params[:cours]
+    mail(to: "logistique@iae.pantheonsorbonne.fr",
+      subject: params[:title]).tap do |message|
+      message.mailgun_options = {
+        "tag" => ["logistique@iae.pantheonsorbonne.fr", "extra_security_agent"]
+      }
+    end
+  end
+
   def nouvelle_fusion
     @cour = params[:cour]
     mail(to: params[:to], subject: params[:title]).tap do |message|

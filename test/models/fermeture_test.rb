@@ -14,4 +14,10 @@ class FermetureTest < ActiveSupport::TestCase
     assert fermeture_fete_nationale_2021.valid?
   end
 
+  test "le bâtiment est fermé un dimanche ou à une date de fermeture, ouvert un samedi" do
+    assert Fermeture.closed?(Date.new(2021, 7, 11))
+    assert Fermeture.closed?(fermetures(:fete_nationale_2021).date)
+    assert_not Fermeture.closed?(Date.new(2021, 7, 10))
+  end
+
 end

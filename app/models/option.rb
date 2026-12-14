@@ -14,8 +14,6 @@ class Option < ApplicationRecord
     event: 5
   }
 
-  EXTRA_SECURITY_AGENT_THRESHOLD = 90
-
   # Une seule option par catégorie et par cours, SAUF pour surveillance_2 :
   # on peut ajouter plusieurs options surveillance_2 (un intervenant chacune).
   validates :catégorie, uniqueness: {scope: [:cour_id]}, unless: :surveillance_2?
@@ -33,7 +31,7 @@ class Option < ApplicationRecord
   end
 
   def extra_security_agent?
-    event? && students_count.to_i > EXTRA_SECURITY_AGENT_THRESHOLD
+    event? && cour.salle && cour.salle.places_manquantes(students_count.to_i) > 0 && cour.salle.bloc != 'Z'
   end
 
   def check_send_commande_email

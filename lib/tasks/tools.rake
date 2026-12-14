@@ -43,6 +43,20 @@ namespace :tools do
     end
   end
 
+  desc "Informer la logistique des cours et évènements en salle trop petite dans deux jours ouvrés (ADS supplémentaire)"
+  task notify_extra_security_agent: :environment do
+    # Un dimanche ou un jour de fermeture, le jour visé a déjà été traité par le dernier jour ouvré
+    next if Fermeture.closed?(Date.today)
+
+    date = (Date.today + 1.day..).lazy.reject { |day| Fermeture.closed?(day) }.first(2).last
+    cours = Cour.confirmé.joins(:salle).where("DATE(cours.debut) = ?", date).order(:debut).select { |cour| cour.manque_de_places? || cour.options.any?(&:extra_security_agent?) }
+    if cours.any?
+      title = "[PLANNING] Prévoir un ADS supplémentaire le #{I18n.l(date, format: :long).squish}"
+      mailer_response = ToolsMailer.with(cours: cours, title: title).extra_security_agent.deliver_now
+      MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: "logistique@iae.pantheonsorbonne.fr", subject: "ADS supplémentaire", title: title)
+    end
+  end
+
   desc "Test solid_queue (à checker en parallèle sur /jobs)"
   task test_solid_queue: :environment do
     puts "START TASK - " * 10
