@@ -5,13 +5,13 @@ one:
   signée_le: 2025-03-24 09:43:49
   retard: 1
   exclu_le: 2025-03-24 09:43:49
-  etudiant: one
-  cour: one
+  etudiant_id: 1
+  cour_id: 1
 
 two:
   état: false
   signée_le: 2025-03-24 09:43:49
   retard: 1
   exclu_le: 2025-03-24 09:43:49
-  etudiant: two
-  cour: two
+  etudiant_id: 1
+  cour_id: 2
