@@ -24,7 +24,7 @@
             <td><b><%= r.first %></b></td>
             <td><%= r.last %></td>
             <td><%= @nbr_heures_dispo_salle %></td>
-            <td><%= ((r.last * 100) / @nbr_heures_dispo_salle).to_i %> %</td>
+            <td><%= @nbr_heures_dispo_salle.zero? ? 0 : ((r.last * 100) / @nbr_heures_dispo_salle).to_i %> %</td>
           </tr>
         <% end %>
       </tbody>

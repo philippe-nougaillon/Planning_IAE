@@ -1037,12 +1037,12 @@ class ToolsController < ApplicationController
 
         # calcul du taux d'occupation  
         if d.to_date.wday == 6 # le samedi, on ne compte que les salles du samedi (bâtiment D avant le déménagement)
-          taux_occupation = [(nombre_heures_cours.first * 100 / heures_dispo_salles_samedi.first),
-                              (nombre_heures_cours.last * 100 / heures_dispo_salles_samedi.last)]
+          taux_occupation = [(heures_dispo_salles_samedi.first.zero? ? 0 : nombre_heures_cours.first * 100 / heures_dispo_salles_samedi.first),
+                              (heures_dispo_salles_samedi.last.zero? ? 0 : nombre_heures_cours.last * 100 / heures_dispo_salles_samedi.last)]
           @total_jour += taux_occupation.first
         else  
-          taux_occupation = [(nombre_heures_cours.first * 100 / heures_dispo_salles.first), 
-                              (nombre_heures_cours.last * 100 / heures_dispo_salles.last)]
+          taux_occupation = [(heures_dispo_salles.first.zero? ? 0 : nombre_heures_cours.first * 100 / heures_dispo_salles.first),
+                              (heures_dispo_salles.last.zero? ? 0 : nombre_heures_cours.last * 100 / heures_dispo_salles.last)]
           @total_jour += taux_occupation.first
           @total_soir += taux_occupation.last
         end  
