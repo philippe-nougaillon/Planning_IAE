@@ -25,7 +25,7 @@ class NotifyExtraSecurityAgentTest < ActiveSupport::TestCase
     text = Nokogiri::HTML(mail.html_part.body.to_s).text.squish
     assert_equal ["logistique@iae.pantheonsorbonne.fr"], mail.to
     assert_equal "[PLANNING] Prévoir un ADS supplémentaire le mardi 23 novembre 2021", mail.subject
-    assert_includes text, "Prévoir un ADS supplémentaire pour le mardi 23 novembre 2021"
+    assert_includes text, "Veuillez prévoir un ADS supplémentaire pour le mardi 23 novembre 2021"
     assert_includes text, "De 09h00 à 12h00 Salle : B12 (40 place.s) 45 étudiant.s : manque 5 place.s Master Finance Dubois Florent"
     assert_includes text, "De 14h00 à 16h00 Salle : B12 (40 place.s) Évènement de 60 étudiant.s : manque 20 place.s Remise des diplômes Master CGAO - JB 2021/2022 Dupont Christophe"
     assert_not_includes text, "17h00"
