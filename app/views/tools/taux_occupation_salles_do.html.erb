@@ -19,12 +19,12 @@
         <th /><th /><th /><th />
       </tfoot>
       <tbody>
-        <% rooms.sort.each do |r| %>
+        <% rooms.sort.each do |name, hours, open_hours| %>
           <tr class="hover border">
-            <td><b><%= r.first %></b></td>
-            <td><%= r.last %></td>
-            <td><%= @nbr_heures_dispo_salle %></td>
-            <td><%= @nbr_heures_dispo_salle.zero? ? 0 : ((r.last * 100) / @nbr_heures_dispo_salle).to_i %> %</td>
+            <td><b><%= name %></b></td>
+            <td><%= hours %></td>
+            <td><%= open_hours %></td>
+            <td><%= Salle.occupancy_rate(hours, open_hours) %> %</td>
           </tr>
         <% end %>
       </tbody>

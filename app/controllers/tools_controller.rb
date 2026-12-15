@@ -1003,15 +1003,34 @@ class ToolsController < ApplicationController
     # Calcul du taux d'occupation
     #
 
-    # salles concernées
-    if @end_date.to_date < Salle.date_déménagement
-      salles_dispo = Salle.salles_de_cours_biopark.count
-      salles_dispo_samedi = Salle.salles_de_cours_du_samedi_biopark.count
-    else
-      salles_dispo = salles_dispo_samedi = Salle.salles_de_cours.count
+    # depuis le déménagement : heures de cours rapportées aux heures d'ouverture du bâtiment
+    if @end_date.to_date >= Salle.date_déménagement
+      rooms = Salle.salles_de_cours
+      course_hours = [0, 0]
+      open_hours = [0, 0]
+      @nbr_jours = 0
+      @results = []
+      (@start_date.to_date..@end_date.to_date).each do |d|
+        # on ne compte ni les jours de fermeture, ni les jours sans horaire d'ouverture
+        heures_dispo_salles = rooms.opening_hours(d)
+        next if heures_dispo_salles.sum.zero?
+
+        nombre_heures_cours = Cour.where(salle: rooms).cumul_heures(d)
+        course_hours =[course_hours.first + nombre_heures_cours.first, course_hours.last + nombre_heures_cours.last]
+        open_hours = [open_hours.first + heures_dispo_salles.first, open_hours.last + heures_dispo_salles.last]
+        @nbr_jours += 1
+
+        @results << [l(d, format: :long), Salle.occupancy_rate(nombre_heures_cours.first, heures_dispo_salles.first), Salle.occupancy_rate(nombre_heures_cours.last, heures_dispo_salles.last)]
+      end
+      @averages = [Salle.occupancy_rate(course_hours.first, open_hours.first), Salle.occupancy_rate(course_hours.last, open_hours.last)]
+      return
     end
-    
-    # amplitude 
+
+    # avant le déménagement : amplitude fixe, salles de l'ancien bâtiment
+    salles_dispo = Salle.salles_de_cours_biopark.count
+    salles_dispo_samedi = Salle.salles_de_cours_du_samedi_biopark.count
+
+    # amplitude
     @nb_heures_journée = Salle.nb_heures_journée
     @nb_heures_soirée = Salle.nb_heures_soirée
 
@@ -1050,7 +1069,8 @@ class ToolsController < ApplicationController
 
         @results << [l(d.to_date, format: :long), taux_occupation.first.to_i, taux_occupation.last.to_i]
       end
-    end   
+    end
+    @averages = [@nbr_jours.zero? ? 0 : (@total_jour / @nbr_jours).to_i, @nbr_jours.zero? ? 0 : (@total_soir / @nbr_jours).to_i]
   end
 
   def taux_occupation_salles
@@ -1080,37 +1100,49 @@ class ToolsController < ApplicationController
 
     # Calcul du taux d'occupation par salles
     #
-    
-    # amplitude 
-    @nb_heures_journée = Salle.nb_heures_journée
-    @nb_heures_soirée = Salle.nb_heures_soirée
 
     # nombre de jours dans la période
     @nbr_jours = 0
-    # nombre d'heures de disponibilité des salles 
-    @nbr_heures_dispo_salle = 0
-    # fait le cumul des jours et des heures de dispo salle
-    (@start_date.to_date..@end_date.to_date).each do |d|
-      # on ne compte pas le dimanche ni les jours de fermetures
-      next if Fermeture.find_by(date:d.to_date)
-      case d.to_date.wday 
-          when 0    # dimanche
-          when 1..5 # jours de la semaine 
-            @nbr_jours += 1
-            @nbr_heures_dispo_salle += (@nb_heures_journée + @nb_heures_soirée)
-          when 6   # samedi
-            @nbr_jours += 1
-            @nbr_heures_dispo_salle += @nb_heures_journée
-      end
-    end 
 
     if @end_date.to_date < Salle.date_déménagement
       rooms_by_type = { "Salle de cours" => Salle.salles_de_cours_biopark }
+      courses = Cour.all
+
+      # avant le déménagement : amplitude fixe, la même pour toutes les salles
+      nbr_heures_dispo_salle = 0
+      # fait le cumul des jours et des heures de dispo salle
+      (@start_date.to_date..@end_date.to_date).each do |d|
+        # on ne compte pas le dimanche ni les jours de fermetures
+        next if Fermeture.find_by(date:d.to_date)
+        case d.to_date.wday
+            when 0    # dimanche
+            when 1..5 # jours de la semaine
+              @nbr_jours += 1
+              nbr_heures_dispo_salle += (Salle.nb_heures_journée + Salle.nb_heures_soirée)
+            when 6   # samedi
+              @nbr_jours += 1
+              nbr_heures_dispo_salle += Salle.nb_heures_journée
+        end
+      end
+      open_hours_by_bloc = Hash.new(nbr_heures_dispo_salle)
     else
       rooms_by_type = { "Salle de cours" => Salle.salles_de_cours, "Bureau enseignant" => Salle.of_type("Bureau enseignant"), "Salle de réunion" => Salle.occupancy_rate_meeting_rooms }
+      courses = Cour.where(etat: Cour.etats.values_at(:confirmé, :réalisé))
+
+      # depuis le déménagement : heures d'ouverture du bloc de chaque salle, jours de fermeture exclus
+      blocs = rooms_by_type.values.flat_map { |rooms| rooms.pluck(:bloc) }.uniq
+      open_hours_by_bloc = Hash.new(0.0)
+      (@start_date.to_date..@end_date.to_date).each do |d|
+        next if Fermeture.find_by(date: d)
+        openings = Ouverture.where(jour: d.wday, bloc: blocs).to_a
+        @nbr_jours += 1 if openings.any?
+        openings.each { |o| open_hours_by_bloc[o.bloc] += o.day_hours + o.evening_hours }
+      end
     end
+
     @results = rooms_by_type.transform_values do |rooms|
-      Cour.joins(:salle).where(salle: rooms).where("DATE(debut) between ? and ?", @start_date, @end_date).group("salles.nom").sum(:duree)
+      course_hours = courses.joins(:salle).where(salle: rooms).where("DATE(debut) between ? and ?", @start_date, @end_date).group("salles.nom").sum(:duree)
+      rooms.map { |room| [room.nom, course_hours[room.nom] || 0.0, open_hours_by_bloc[room.bloc]] }
     end
   end
 

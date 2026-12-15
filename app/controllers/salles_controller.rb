@@ -56,25 +56,18 @@ class SallesController < ApplicationController
       # Calcul du taux d'occupation
       #
 
-      # salles concernées
+      # salles concernées, nombre d'heures salles et heures de cours, en journée et en soirée
       if @date < Salle.date_déménagement
         @salles_dispo = Salle.salles_de_cours_biopark.count
-        @salles_dispo_samedi = Salle.salles_de_cours_du_samedi_biopark.count
+        @heures_dispo_salles = [@salles_dispo * Salle.nb_heures_journée,
+                                Salle.salles_de_cours_du_samedi_biopark.count * Salle.nb_heures_soirée]
+        @nombre_heures_cours = Cour.cumul_heures(@date)
       else
-        @salles_dispo = @salles_dispo_samedi = Salle.salles_de_cours.count
+        rooms = Salle.salles_de_cours
+        @salles_dispo = rooms.count
+        @heures_dispo_salles = rooms.opening_hours(@date)
+        @nombre_heures_cours = Cour.where(salle: rooms).cumul_heures(@date)
       end
-
-      # cumul les heures de cours du jour et du soir
-      @nombre_heures_cours = [Cour.cumul_heures(@date).first, 
-                              Cour.cumul_heures(@date).last]
-
-      # amplitude 
-      @nb_heures_journée = Salle.nb_heures_journée
-      @nb_heures_soirée = Salle.nb_heures_soirée
-
-      # nombre d'heures salles
-      @heures_dispo_salles = [@salles_dispo * @nb_heures_journée, 
-                              @salles_dispo_samedi * @nb_heures_soirée] 
 
       # taux d'occupation
       unless @heures_dispo_salles.first.zero?

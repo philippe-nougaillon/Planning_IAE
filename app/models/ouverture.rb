@@ -10,4 +10,12 @@ class Ouverture < ApplicationRecord
   def horaires
     "#{ self.début.strftime("%Hh%M") }-#{ self.fin.strftime("%Hh%M") }"
   end
+
+  def day_hours
+    ([fin, fin.change(hour: 18)].min - début).clamp(0..) / 3600
+  end
+
+  def evening_hours
+    (fin - [début, début.change(hour: 18)].max).clamp(0..) / 3600
+  end
 end

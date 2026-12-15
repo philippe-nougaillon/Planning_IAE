@@ -76,6 +76,18 @@ class Salle < ApplicationRecord
 		return 3
 	end
 
+	# Heures d'ouverture cumulées des salles un jour donné : [avant 18h, à partir de 18h]
+	def self.opening_hours(date)
+		return [0.0, 0.0] if Fermeture.find_by(date: date)
+		rooms_by_bloc = reorder(nil).group(:bloc).count
+		openings = Ouverture.where(jour: date.wday, bloc: rooms_by_bloc.keys)
+		[openings.sum(0.0) { |o| rooms_by_bloc[o.bloc] * o.day_hours }, openings.sum(0.0) { |o| rooms_by_bloc[o.bloc] * o.evening_hours }]
+	end
+
+	def self.occupancy_rate(hours, open_hours)
+		open_hours.zero? ? 0 : (hours * 100 / open_hours).to_i
+	end
+
 	def self.date_déménagement
 		return Date.new(2026, 5, 4)
 	end
