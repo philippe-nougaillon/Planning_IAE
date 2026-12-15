@@ -49,7 +49,7 @@ class CourMailer < ApplicationMailer
     @cour = params[:cour]
     mail(to: ENV["EXAMEN_MAIL"], subject: params[:title]).tap do |message|
       message.mailgun_options = {
-        "tag" => [ENV["EXAMEN_MAIL"], "notify_exam_service"]
+        "tag" => [ENV["EXAMEN_MAIL"], "informer_service_examen"]
       }
     end
   end

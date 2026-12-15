@@ -48,7 +48,7 @@ class InvitMailer < ApplicationMailer
     mail(to: @intervenant.email,
          subject: params[:title]).tap do |message|
           message.mailgun_options = {
-            "tag" => [@intervenant.email, "surveillance_follow_up"]
+            "tag" => [@intervenant.email, "relance_surveillance"]
           }
       end
   end

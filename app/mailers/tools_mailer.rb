@@ -6,7 +6,7 @@ class ToolsMailer < ApplicationMailer
     mail(to: "logistique@iae.pantheonsorbonne.fr", 
          subject: params[:title]).tap do |message|
           message.mailgun_options = {
-            "tag" => ["logistique@iae.pantheonsorbonne.fr", "nouvelle_#{@option.catégorie}"]
+            "tag" => ["logistique@iae.pantheonsorbonne.fr", @option.event? ? "nouvel_évènement" : "nouvelle_commande"]
           }
     end
   end
@@ -19,7 +19,7 @@ class ToolsMailer < ApplicationMailer
     mail(to: "logistique@iae.pantheonsorbonne.fr", 
       subject: params[:title]).tap do |message|
       message.mailgun_options = {
-        "tag" => ["logistique@iae.pantheonsorbonne.fr", "#{@option.catégorie}_modifiée"]
+        "tag" => ["logistique@iae.pantheonsorbonne.fr", @option.event? ? "évènement_modifié" : "commande_modifiée"]
       }
     end
   end
@@ -31,7 +31,7 @@ class ToolsMailer < ApplicationMailer
     mail(to: "logistique@iae.pantheonsorbonne.fr", 
       subject: params[:title]).tap do |message|
       message.mailgun_options = {
-        "tag" => ["logistique@iae.pantheonsorbonne.fr", "#{@option.catégorie}_supprimée"]
+        "tag" => ["logistique@iae.pantheonsorbonne.fr", @option.event? ? "évènement_supprimé" : "commande_supprimée"]
       }
     end
   end
