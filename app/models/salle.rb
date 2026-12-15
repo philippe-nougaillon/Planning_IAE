@@ -59,7 +59,7 @@ class Salle < ApplicationRecord
 			"Salle de cours serpentine"
 		when "2.4"
 			"Salle de cours tables hautes"
-		when /^(\d\.\d+)$/, /^(\w{3}\.\d)$/, "AMPHITHEATRE", "AUDITORIUM", "ARCUEIL", "DIFCAM", "ICP 1", "ICP 2" # Ex: 1.1, 3.12 ou RDJ.1
+		when /^(\d\.\d+)$/, /^(\w{3}\.\d)$/, "AMPHITHEATRE", "AUDITORIUM", "ARCUEIL", "En ligne", "DIFCAM", "ICP 1", "ICP 2" # Ex: 1.1, 3.12 ou RDJ.1
 			"Salle de cours"
 		when /^\d\.\w$/ # Ex: 2.A
 			"Salle de réunion"
@@ -101,8 +101,8 @@ class Salle < ApplicationRecord
 	end
 
 	def self.sorted_by_type
-		types = ["Salle de cours", "Bureau enseignant", "Salle de réunion", "Accueil"]
-		self.all.sort_by.with_index { |salle, i| [types.index(salle.description_formated_for_group_by) || types.size, i] }
+		types = ["Salle de cours", "Salle de réunion", "Bureau enseignant", "Accueil"]
+		self.all.sort_by.with_index { |salle, i| [types.index(salle.description_formated_for_group_by) || types.size, salle.bloc, salle.nom == "En ligne" ? -1 : i] }
 	end
 
 	# Retourne la description appropriée pour le group_by
