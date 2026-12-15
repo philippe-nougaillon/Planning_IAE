@@ -43,6 +43,29 @@ class ExamPaperRequestTest < ActiveSupport::TestCase
     assert_enqueued_with job: SujetExamenJob, args: [retake, retake.sujet, 60]
   end
 
+  test "les espaces en début et en fin de nom n'empêchent ni le regroupement des examens ni la liaison d'un tiers-temps" do
+    first = exam(nom: " Finance")
+    second = exam(formation: formations(:Master_CGAO), nom: "Finance  ")
+    tiers_temps = exam(@tiers_temps, debut: "2027-06-09 08:00", nom: "Finance ")
+
+    assert_difference("Sujet.count", 1) { request_papers }
+
+    assert_equal [first.reload.sujet] * 2, [second, tiers_temps].map { |cour| cour.reload.sujet }
+    assert_enqueued_jobs 1, only: SujetExamenJob
+  end
+
+  test "sans nom, un tiers-temps rejoint l'examen de la même UE, pas celui d'une autre UE" do
+    [3, 4].each { |code| Unite.create!(formation: formations(:MGEN_2021), code: code, nom: "UE #{code}") }
+    other_unit = exam(nom: "", code_ue: 3, debut: "2027-06-09 08:00")
+    same_unit = exam(@retake, nom: "", code_ue: 4)
+    tiers_temps = exam(@tiers_temps, nom: nil, code_ue: 4, debut: "2027-06-09 14:00")
+
+    assert_difference("Sujet.count", 2) { request_papers }
+
+    assert_equal same_unit.reload.sujet, tiers_temps.reload.sujet
+    assert_not_equal other_unit.reload.sujet, tiers_temps.sujet
+  end
+
   test "un tiers-temps reste seul quand la formation, le binôme, le nom ou le jour diffère de ceux de l'examen" do
     exam
     exam(@tiers_temps, formation: formations(:Master_CGAO))
