@@ -11,9 +11,21 @@
     <br>
     <%= cour.formation.calc_nbr_etudiants %> étudiant.s : manque <%= cour.places_manquantes %> place.s
     <br><br>
-    <%= cour.formation.nom %>
+    Formation : <%= cour.formation.nom %>
     <br>
-    <%= cour.intervenant.nom_prenom %>
+    Intitulé : <%= cour.nom_ou_ue %>
+    <br>
+    Intervenant : <%= cour.intervenant.nom_prenom %>
+    <% if cour.intervenant_binome %>
+      <br>
+      Binôme : <%= cour.intervenant_binome.nom_prenom %>
+    <% end %>
+    <% if cour.commentaires.present? %>
+      <br>
+      Commentaires : <%= simple_format cour.commentaires %>
+    <% end %>
+    <br><br>
+    <%= link_to "Voir les détails du cours", cour_url(cour) %>
     <hr>
   <% end %>
 </p>

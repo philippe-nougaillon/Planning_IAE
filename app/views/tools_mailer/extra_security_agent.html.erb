@@ -14,9 +14,22 @@
       <%= simple_format option.description %>
     <% end %>
     <br>
-    <%= cour.formation.nom %>
+    Formation : <%= cour.formation.nom %>
     <br>
-    <%= cour.intervenant.nom_prenom %>
+    Intitulé : <%= cour.nom_ou_ue %>
+    <br>
+    Intervenant : <%= cour.intervenant.nom_prenom %>
+    <% if cour.intervenant_binome %>
+      <br>
+      Binôme : <%= cour.intervenant_binome.nom_prenom %>
+    <% end %>
+    <% if cour.commentaires.present? %>
+      <br>
+      Commentaires : <%= simple_format cour.commentaires %>
+    <% end %>
     <hr>
   <% end %>
+
+  <br>
+  <%= link_to "Voir tous les évènements", tools_events_url %>
 </p>
