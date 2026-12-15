@@ -46,12 +46,22 @@ class ToolsMailer < ApplicationMailer
     end
   end
 
+  def room_too_small
+    @cours = params[:cours]
+    mail(to: "logistique@iae.pantheonsorbonne.fr",
+      subject: params[:title]).tap do |message|
+      message.mailgun_options = {
+        "tag" => ["logistique@iae.pantheonsorbonne.fr", "logistique_à_prévoir"]
+      }
+    end
+  end
+
   def extra_security_agent
     @cours = params[:cours]
     mail(to: "logistique@iae.pantheonsorbonne.fr",
       subject: params[:title]).tap do |message|
       message.mailgun_options = {
-        "tag" => ["logistique@iae.pantheonsorbonne.fr", "extra_security_agent"]
+        "tag" => ["logistique@iae.pantheonsorbonne.fr", "ads_supplémentaire"]
       }
     end
   end

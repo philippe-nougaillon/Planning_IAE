@@ -9,10 +9,6 @@
     <br>
     Salle : <%= cour.salle.nom %> (<%= cour.salle.places %> place.s)
     <br>
-    <% if cour.manque_de_places? %>
-      <%= cour.formation.calc_nbr_etudiants %> étudiant.s : manque <%= cour.places_manquantes %> place.s
-      <br>
-    <% end %>
     <% cour.options.select(&:extra_security_agent?).each do |option| %>
       Évènement de <%= option.students_count %> étudiant.s : manque <%= cour.salle.places_manquantes(option.students_count) %> place.s
       <%= simple_format option.description %>

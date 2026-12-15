@@ -1,0 +1,19 @@
+<p style="margin-bottom: 0.5rem">
+  Bonjour,
+  <br><br>
+  <b style="color:#dc2626">Il y a une logistique à prévoir</b> pour le <b><%= l @cours.first.debut.to_date, format: :long %></b>
+  <br><br>
+  <hr>
+  <% @cours.each do |cour| %>
+    <b>De <%= l cour.debut, format: :heures_log %> à <%= l cour.fin, format: :heures_log %></b>
+    <br>
+    Salle : <%= cour.salle.nom %> (<%= cour.salle.places %> place.s)
+    <br>
+    <%= cour.formation.calc_nbr_etudiants %> étudiant.s : manque <%= cour.places_manquantes %> place.s
+    <br><br>
+    <%= cour.formation.nom %>
+    <br>
+    <%= cour.intervenant.nom_prenom %>
+    <hr>
+  <% end %>
+</p>
