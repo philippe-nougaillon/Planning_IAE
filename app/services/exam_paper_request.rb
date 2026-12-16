@@ -18,12 +18,12 @@ class ExamPaperRequest < ApplicationService
     examens_groupe = examens.group_by do |cour|
       # Un tiers-temps peut commencer à une autre heure : il est relié à l'examen d'un autre type de la même formation, du même binôme, du même nom ou de la même UE (nom_ou_ue) et du même jour
       examen = if cour.type_examen == "Examen Tiers-Temps"
-        examens.find { |other| other.formation_id == cour.formation_id && other.intervenant_binome_id == cour.intervenant_binome_id && other.debut.to_date == cour.debut.to_date && other.type_examen != cour.type_examen && other.nom_ou_ue.to_s.strip == cour.nom_ou_ue.to_s.strip }
+        examens.find { |other| other.formation_id == cour.formation_id && other.intervenant_binome_id == cour.intervenant_binome_id && other.debut.to_date == cour.debut.to_date && other.type_examen != cour.type_examen && other.nom_ou_ue.to_s.strip.downcase == cour.nom_ou_ue.to_s.strip.downcase }
       else
         cour
       end
 
-      examen ? [examen.debut, examen.intervenant_binome_id, examen.nom.to_s.strip] : cour
+      examen ? [examen.debut, examen.intervenant_binome_id, examen.nom.to_s.strip.downcase] : cour
     end
 
     # Demande faite depuis un cours : uniquement cet examen et ceux qui lui sont reliés
