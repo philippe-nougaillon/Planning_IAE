@@ -54,6 +54,50 @@ class ExamPaperRequestTest < ActiveSupport::TestCase
     assert_enqueued_jobs 1, only: SujetExamenJob
   end
 
+  test "les majuscules du nom n'empêchent ni le regroupement des examens ni la liaison d'un tiers-temps" do
+    first = exam(nom: "Économie générale")
+    second = exam(formation: formations(:Master_CGAO), nom: "ÉCONOMIE GÉNÉRALE")
+    tiers_temps = exam(@tiers_temps, debut: "2027-06-09 08:00", nom: "économie Générale")
+
+    assert_difference("Sujet.count", 1) { request_papers }
+
+    assert_equal [first.reload.sujet] * 2, [second, tiers_temps].map { |cour| cour.reload.sujet }
+    assert_enqueued_jobs 1, only: SujetExamenJob
+  end
+
+  test "les accents du nom n'empêchent ni le regroupement des examens ni la liaison d'un tiers-temps" do
+    first = exam(nom: "Économie générale")
+    second = exam(formation: formations(:Master_CGAO), nom: "Economie generale")
+    tiers_temps = exam(@tiers_temps, debut: "2027-06-09 08:00", nom: "ECONOMIE GÉNÉRALE")
+
+    assert_difference("Sujet.count", 1) { request_papers }
+
+    assert_equal [first.reload.sujet] * 2, [second, tiers_temps].map { |cour| cour.reload.sujet }
+  end
+
+  test "un tiers-temps rejoint l'examen de la même UE malgré un autre nom, pas celui du même nom d'une autre UE" do
+    same_name = exam(nom: "Finance", code_ue: 3, debut: "2027-06-09 08:00")
+    same_unit = exam(nom: "Finance d'entreprise", code_ue: 4)
+    tiers_temps = exam(@tiers_temps, nom: "Finance", code_ue: 4, debut: "2027-06-09 14:00")
+
+    assert_difference("Sujet.count", 2) { request_papers }
+
+    assert_equal same_unit.reload.sujet, tiers_temps.reload.sujet
+    assert_not_equal same_name.reload.sujet, tiers_temps.sujet
+  end
+
+  test "un tiers-temps rejoint l'examen du même nom quand l'UE manque d'un côté, même si un seul des deux est en e-learning" do
+    without_unit = exam(elearning: true)
+    tiers_temps = exam(@tiers_temps, code_ue: 4, debut: "2027-06-09 14:00")
+    unit_only_on_exam = exam(@retake, nom: "Droit", code_ue: 3)
+    other_tiers_temps = exam(@tiers_temps, nom: "Droit", debut: "2027-06-09 14:00")
+
+    assert_difference("Sujet.count", 2) { request_papers }
+
+    assert_equal without_unit.reload.sujet, tiers_temps.reload.sujet
+    assert_equal unit_only_on_exam.reload.sujet, other_tiers_temps.reload.sujet
+  end
+
   test "sans nom, un tiers-temps rejoint l'examen de la même UE, pas celui d'une autre UE" do
     [3, 4].each { |code| Unite.create!(formation: formations(:MGEN_2021), code: code, nom: "UE #{code}") }
     other_unit = exam(nom: "", code_ue: 3, debut: "2027-06-09 08:00")

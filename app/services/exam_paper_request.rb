@@ -16,14 +16,14 @@ class ExamPaperRequest < ApplicationService
                 .order(:debut)
 
     examens_groupe = examens.group_by do |cour|
-      # Un tiers-temps peut commencer à une autre heure : il est relié à l'examen d'un autre type de la même formation, du même binôme, du même nom ou de la même UE (nom_ou_ue) et du même jour
+      # Un tiers-temps peut commencer à une autre heure : il est relié à l'examen d'un autre type de la même formation, du même binôme, du même jour et de la même UE (du même nom si l'une des deux UE n'est pas remplie)
       examen = if cour.type_examen == "Examen Tiers-Temps"
-        examens.find { |other| other.formation_id == cour.formation_id && other.intervenant_binome_id == cour.intervenant_binome_id && other.debut.to_date == cour.debut.to_date && other.type_examen != cour.type_examen && other.nom_ou_ue.to_s.strip.downcase == cour.nom_ou_ue.to_s.strip.downcase }
+        examens.find { |other| other.formation_id == cour.formation_id && other.intervenant_binome_id == cour.intervenant_binome_id && other.debut.to_date == cour.debut.to_date && other.type_examen != cour.type_examen && same_unit_or_name?(other, cour) }
       else
         cour
       end
 
-      examen ? [examen.debut, examen.intervenant_binome_id, examen.nom.to_s.strip.downcase] : cour
+      examen ? [examen.debut, examen.intervenant_binome_id, normalized_name(examen)] : cour
     end
 
     # Demande faite depuis un cours : uniquement cet examen et ceux qui lui sont reliés
@@ -53,4 +53,19 @@ class ExamPaperRequest < ApplicationService
       end
     end
   end
+
+  private
+
+    def same_unit_or_name?(other, cour)
+      if other.code_ue && cour.code_ue
+        other.code_ue == cour.code_ue
+      else
+        normalized_name(other) == normalized_name(cour)
+      end
+    end
+
+    # Le nom sans accents, ni majuscules, ni espaces au début et à la fin
+    def normalized_name(cour)
+      ActiveSupport::Inflector.transliterate(cour.nom.to_s).strip.downcase
+    end
 end
