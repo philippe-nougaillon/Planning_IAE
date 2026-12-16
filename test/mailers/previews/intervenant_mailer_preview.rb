@@ -36,68 +36,68 @@ class IntervenantMailerPreview < ActionMailer::Preview
     def demande_sujet
         sujet = Sujet.last
         title = "[PLANNING] Demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.demande_sujet(sujet, title).deliver_now
+        IntervenantMailer.demande_sujet(sujet, title)
     end
 
     def validation_sujet
         sujet = Sujet.last
         title = "[PLANNING] Validation de votre dépôt de sujet pour votre examen à l'IAE Paris du #{I18n.l sujet.cour.debut.to_date, format: :long} à #{I18n.l sujet.cour.debut, format: :heures_log}"
-        IntervenantMailer.validation_sujet(sujet.cour, sujet, title).deliver_now
+        IntervenantMailer.validation_sujet(sujet.cour, sujet, title)
     end
 
     def rejet_sujet
         sujet = Sujet.last
         title = "[PLANNING] Rejet de votre dépôt de sujet pour votre examen à l'IAE Paris du #{I18n.l sujet.cour.debut.to_date, format: :long} à #{I18n.l sujet.cour.debut, format: :heures_log}"
-        IntervenantMailer.rejet_sujet(sujet, title).deliver_now
+        IntervenantMailer.rejet_sujet(sujet, title)
     end
 
     def impression_sujet
         sujet = Sujet.last
         sujet.nbr_copies ||= sujet.nbr_etudiants
-        title = "[PLANNING] Impression de #{sujet.nbr_copies_avec_ajout} copies du sujet d'examen du #{I18n.l sujet.cour.debut.to_date, format: :long} à #{I18n.l sujet.cour.debut, format: :heures_log}"
-        IntervenantMailer.impression_sujet(sujet, title).deliver_now
+        title = "[PLANNING] Impression sujet d'examen"
+        IntervenantMailer.impression_sujet(sujet, title)
     end
 
     def relance_sujet_30_jours
         sujet = Sujet.last
         title = "[PLANNING] RAPPEL 1 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_30_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_30_jours(sujet, title)
     end
 
     def relance_sujet_20_jours
         sujet = Sujet.last
         title = "[PLANNING] RAPPEL 2 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_20_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_20_jours(sujet, title)
     end
 
     def relance_sujet_10_jours
         sujet = Sujet.last
         title = "[PLANNING] RAPPEL 3 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_10_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_10_jours(sujet, title)
     end
 
     def relance_sujet_7_jours
         sujet = Sujet.last
         title = "[PLANNING] RAPPEL 4 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_7_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_7_jours(sujet, title)
     end
 
     def relance_sujet_5_jours
         sujet = Sujet.last
         title = "[PLANNING] RAPPEL 5 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_5_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_5_jours(sujet, title)
     end
 
     def relance_sujet_3_jours
         sujet = Sujet.last
         title = "[PLANNING] DERNIERE RELANCE - RAPPEL 6 > demande SUJET pour #{sujet.cour.type_examen.upcase} du #{I18n.l sujet.cour.debut.to_date, format: :long}"
-        IntervenantMailer.relance_sujet_3_jours(sujet, title).deliver_now
+        IntervenantMailer.relance_sujet_3_jours(sujet, title)
     end
 
     def deposer_sujet
         sujet = Sujet.last
         title = "[PLANNING] Sujet déposé pour l'examen du #{I18n.l sujet.cour.debut.to_date, format: :long} à #{I18n.l sujet.cour.debut, format: :heures_log}"
-        IntervenantMailer.deposer_sujet(sujet, title).deliver_now
+        IntervenantMailer.deposer_sujet(sujet, title)
     end
 
     def welcome_intervenant

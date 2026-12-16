@@ -50,7 +50,7 @@ class CoursController < ApplicationController
       session[:intervenant_nom] = params[:intervenant_nom] = nil
       session[:ue] = params[:ue] = nil
       session[:course_name] = params[:course_name] = nil
-      session[:week_number] = params[:week_number] = nil
+      session[:end_date] = params[:end_date] = nil
       session[:start_date] = params[:start_date] = Date.today.to_s
       session[:start_date_mobile] = params[:start_date_mobile] = DateTime.now.at_beginning_of_day.to_s
       session[:etat] = params[:etat] = nil
@@ -60,8 +60,9 @@ class CoursController < ApplicationController
     end
 
     params[:start_date] ||= session[:start_date]
-    params[:formation] ||= session[:formation]
-    params[:intervenant] ||= session[:intervenant]
+    params[:end_date] ||= session[:end_date]
+    params[:formation] = Array(params[:formation] || session[:formation]).compact_blank.presence
+    params[:intervenant] = Array(params[:intervenant] || session[:intervenant]).compact_blank.presence
     params[:intervenant_nom] ||= session[:intervenant_nom]
     params[:ue] ||= session[:ue]
     params[:course_name] ||= session[:course_name]
@@ -77,36 +78,14 @@ class CoursController < ApplicationController
       @cours = @cours.where.not(salle_id: salles_privées_ids).or(@cours.where(salle_id: nil))
     end
 
-    # Si N° de semaine, afficher le premier jour de la semaine choisie, sinon date du jour
-    unless params[:week_number].blank?
-      raw = params[:week_number].to_s.strip
+    if params[:start_date].present?
       begin
-        if raw.match?(/^\d{4}-W\d{1,2}$/)
-          # Format "2025-W38"
-          year, week = raw.split('-')
-        elsif raw.match?(/^\d{1,2}$/)
-          # Format "38"
-          year = Date.today.year
-          week = raw
-        else
-          raise ArgumentError, "Format de semaine invalide"
-        end
-
-        week_number = week.gsub('W', '').to_i
-        @date = Date.commercial(year.to_i, week_number, 1)
-      rescue ArgumentError => e
-        @date = Date.today.beginning_of_week
-      end
-    else
-      if params[:start_date].present?
-        begin
-          @date = Date.parse(params[:start_date])
-        rescue
-          @date = Date.today
-        end
-      else
+        @date = Date.parse(params[:start_date])
+      rescue
         @date = Date.today
       end
+    else
+      @date = Date.today
     end
     params[:start_date] = @date.to_s
 
@@ -137,12 +116,13 @@ class CoursController < ApplicationController
         params[:view] = 'list'
         @alert = Alert.visibles.first
         unless params[:filter] == 'all'
-          if params[:week_number].present?
-            @cours = @cours.where("cours.debut BETWEEN DATE(?) AND DATE(?)", @date, @date + 7.day)
-          elsif selected_datetime
+          if selected_datetime
             @cours = @cours.where("cours.debut >= ?", l(selected_datetime, format: :sql))
           else
             @cours = @cours.where("cours.debut >= DATE(?)", @date)
+          end
+          if params[:end_date].present?
+            @cours = @cours.where("DATE(cours.debut) <= DATE(?)", params[:end_date])
           end
         else
           @date = nil
@@ -150,18 +130,15 @@ class CoursController < ApplicationController
     end
 
     unless params[:formation_id].blank?
-      params[:formation] = Formation.not_archived.find(params[:formation_id]).nom.rstrip
+      params[:formation] = [Formation.not_archived.find(params[:formation_id]).nom.rstrip]
     end
 
     unless params[:formation].blank?
-      formation_id = Formation.not_archived.find_by(nom:params[:formation].rstrip)
-      @cours = @cours.where(formation_id:formation_id)
+      @cours = @cours.where(formation_id: params[:formation].map { |name| Formation.not_archived.find_by(nom: name.rstrip) })
     end
 
     unless params[:intervenant].blank? || !user_signed_in?
-      intervenant = params[:intervenant].strip
-      intervenant_id = Intervenant.find_by(nom: intervenant.split(' ').first, prenom: intervenant.split(' ').last.rstrip)
-      @cours = @cours.where("intervenant_id = ? OR intervenant_binome_id = ?", intervenant_id, intervenant_id)
+      @cours = @cours.where("intervenant_id IN (:ids) OR intervenant_binome_id IN (:ids)", ids: params[:intervenant].map { |name| Intervenant.find_by(nom: name.split(' ').first, prenom: name.split(' ').last) })
     end
 
     unless params[:intervenant_id].blank?
@@ -225,6 +202,7 @@ class CoursController < ApplicationController
     session[:ue] = params[:ue]
     session[:course_name] = params[:course_name]
     session[:start_date] = params[:start_date]
+    session[:end_date] = params[:end_date]
     session[:etat] = params[:etat]
     session[:view] = params[:view]
     session[:filter] = params[:filter]
@@ -792,6 +770,7 @@ class CoursController < ApplicationController
       if @cour.valid? && @cour.save
         format.html do
           notify_exam_service
+          request_exam_paper
           if params[:create_and_add]
             redirect_to new_cour_path(debut:@cour.debut, fin:@cour.fin,
                         formation_id:@cour.formation_id, intervenant_id:@cour.intervenant_id, ue:@cour.ue, salle_id:@cour.salle_id, nom:@cour.nom),
@@ -842,6 +821,7 @@ class CoursController < ApplicationController
           end
 
           notify_exam_service
+          request_exam_paper
 
           # repartir à la page où a eu lieu la demande de modification
           if params[:from] == 'planning_salles'
@@ -989,7 +969,7 @@ class CoursController < ApplicationController
                                     :salle_id, :code_ue, :nom, :etat, :duree,
                                     :intervenant_binome_id, :hors_service_statutaire,
                                     :commentaires, :elearning, :document, :no_send_to_edusign,
-                                    options_attributes: [:id, :user_id, :catégorie, :description, :intervenant_id, :_destroy])
+                                    options_attributes: [:id, :user_id, :catégorie, :description, :intervenant_id, :students_count, :_destroy])
     end
 
     def is_user_authorized
@@ -1030,6 +1010,10 @@ class CoursController < ApplicationController
       title = "[PLANNING] Examen du #{I18n.l @cour.debut, format: :long}"
       mailer_response = CourMailer.with(cour: @cour, title: title).notify_exam_service.deliver_now
       MailLog.create(user_id: current_user.id, message_id: mailer_response.message_id, to: ENV["EXAMEN_MAIL"], subject: "Informer service Examen", title: title)
+    end
+
+    def request_exam_paper
+      ExamPaperRequest.call(@cour) if params[:request_exam_paper] && @cour.examen?
     end
 
   end

@@ -166,6 +166,10 @@ Rails.application.routes.draw do
     get :acces_intervenants
     get :commandes
     get :commande_fait
+    get :order_undone
+    get :events
+    get :event_done
+    get :event_undone
     get :edusign
     # get :synchronisation_edusign
     # get :initialisation_edusign

@@ -1,0 +1,5 @@
+<% if @option.event? %>
+  <%= link_to "Voir tous les évènements", tools_events_url %>
+<% else %>
+  <%= link_to "Voir toutes les commandes", tools_commandes_url %>
+<% end %>

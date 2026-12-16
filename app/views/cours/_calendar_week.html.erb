@@ -13,7 +13,7 @@
       <% end %>
       <br>
 
-      <% if params[:formation].blank? && formation %>
+      <% if !params[:formation]&.one? && formation %>
         <%= link_to_if user_signed_in?, formation.nom, meeting, class: 'text-base-content font-bold hover:underline' %>
         <br>
       <% end %>
@@ -21,7 +21,7 @@
       <% if user_signed_in? %>
         <%= link_to_if user_signed_in?, meeting.intervenant.nom_prenom,
                     url_for(params
-                        .permit(:formation, :ue, :intervenant, :semaine, :start_date, :etat, :filter, :view)
+                        .permit(:ue, :semaine, :start_date, :etat, :filter, :view, formation: [], intervenant: [])
                         .merge(intervenant_id:meeting.intervenant_id)), class: 'text-primary hover:underline' %>
         <br>
       <% end %>

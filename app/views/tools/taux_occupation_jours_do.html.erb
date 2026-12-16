@@ -29,7 +29,7 @@
 
 <h4 class="text-xl">
   Nombre de jours: <%= @nbr_jours %> |
-  Moyenne journée: <%= (@total_jour / @nbr_jours).to_i %>% |
-  Moyenne soirée:  <%= (@total_soir / @nbr_jours).to_i %>%
+  Moyenne journée: <%= @averages.first %>% |
+  Moyenne soirée:  <%= @averages.last %>%
 </h4>  
 <br>

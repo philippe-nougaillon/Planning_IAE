@@ -447,6 +447,8 @@ fr:
       title: Liste des cours "à booker"
     commandes:
       title: Commandes
+    events:
+      title: Évènements
     edusign:
       title: Edusign
     synchronisation_edusign:

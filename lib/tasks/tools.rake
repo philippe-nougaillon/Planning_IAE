@@ -43,6 +43,29 @@ namespace :tools do
     end
   end
 
+  desc "Informer la logistique des cours (logistique à prévoir) et des évènements (ADS supplémentaire) en salle trop petite dans deux jours ouvrés"
+  task notify_room_too_small: :environment do
+    # Un dimanche ou un jour de fermeture, le jour visé a déjà été traité par le dernier jour ouvré
+    next if Fermeture.closed?(Date.today)
+
+    date = (Date.today + 1.day..).lazy.reject { |day| Fermeture.closed?(day) }.first(2).last
+    bookings = Cour.confirmé.joins(:salle).where("DATE(cours.debut) = ?", date).order(:debut)
+
+    cours = bookings.select(&:manque_de_places?)
+    if cours.any?
+      title = "[PLANNING] Logistique à prévoir le #{I18n.l(date, format: :long).squish}"
+      mailer_response = ToolsMailer.with(cours: cours, title: title).room_too_small.deliver_now
+      MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: "logistique@iae.pantheonsorbonne.fr", subject: "Logistique à prévoir", title: title)
+    end
+
+    events = bookings.select { |cour| cour.options.any?(&:extra_security_agent?) }
+    if events.any?
+      title = "[PLANNING] Prévoir un ADS supplémentaire le #{I18n.l(date, format: :long).squish}"
+      mailer_response = ToolsMailer.with(cours: events, title: title).extra_security_agent.deliver_now
+      MailLog.create(user_id: 0, message_id: mailer_response.message_id, to: "logistique@iae.pantheonsorbonne.fr", subject: "ADS supplémentaire", title: title)
+    end
+  end
+
   desc "Test solid_queue (à checker en parallèle sur /jobs)"
   task test_solid_queue: :environment do
     puts "START TASK - " * 10

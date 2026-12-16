@@ -1,15 +1,15 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
 one:
-  cour: one
-  intervenant: one
+  cour_id: 1
+  intervenant_id: 1
   msg: MyString
   workflow_state: MyString
   user_id: 1
 
 two:
-  cour: two
-  intervenant: two
+  cour_id: 2
+  intervenant_id: 2
   msg: MyString
   workflow_state: MyString
   user_id: 1

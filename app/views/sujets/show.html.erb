@@ -7,6 +7,9 @@
   </h1>
 </div>
 
+<% if flash[:download].present? %>
+  <iframe src="<%= flash[:download] %>" class="hidden" data-turbo-temporary></iframe>
+<% end %>
 
 <% if policy(@sujet).valider? %>
   <%= form_with id:'sujet_form', url: deposer_admin_sujet_path, model: @sujet, data: { controller: 'nested-form', nested_form_wrapper_selector_value: '.nested-form-wrapper' } do |f| %>
@@ -144,6 +147,19 @@
 
                   <%= number_field_tag :nombre_copies, nil, min: 0, required: true, class: 'input input-bordered w-full' %>
 
+                  <div class="relative flex-grow max-w-full flex-1 gap-4 mt-4">
+                    <%= check_box_tag :a3, 1, false, class: 'hover:cursor-pointer' %>
+                    <%= label_tag :a3, 'A3 ?', class: 'hover:cursor-pointer' %>
+                  </div>
+                  <div class="relative flex-grow max-w-full flex-1 gap-4">
+                    <%= check_box_tag :recto_verso, 1, false, class: 'hover:cursor-pointer' %>
+                    <%= label_tag :recto_verso, 'Recto verso ?', class: 'hover:cursor-pointer' %>
+                  </div>
+                  <div class="mt-4">
+                    <%= label_tag :user_id, 'À remettre à' %>
+                    <%= select_tag :user_id, options_from_collection_for_select(User.exam_staff, :id, :nom_et_prénom), include_blank: true, required: true, class: 'select select-bordered w-full' %>
+                  </div>
+
                   <button type="submit" name="commit" value="Déposer le sujet" class="btn btn-success w-full sm:w-48 btn-lg text-white mt-6" data-disable-with="Déposer le sujet" data-turbo-confirm="ATTENTION ! Une fois déposé, vous ne pourrez plus modifier le sujet. Confirmez-vous le dépôt du sujet">
                     <i class="far fa-arrow-alt-circle-down"></i>
                     Déposer
@@ -180,6 +196,49 @@
             <% end %>
           <% end %>
         <% end %>
+
+        <% if @sujet.validé? || @sujet.imprimé? %>
+          <p class="mt-4 mb-4">
+            <strong>Copies à imprimer :</strong>
+            <% if @sujet.nbr_copies %>
+              <%= @sujet.nbr_copies_avec_ajout %>
+              <small>(<%= @sujet.nbr_copies %> saisies + 15 %)</small>
+            <% else %>
+              non renseigné
+            <% end %>
+          </p>
+          <p class="mb-4">
+            <strong>Impression</strong>
+            <br>
+            A3 :
+            <% if @sujet.a3 %>
+              <span class='text-success'>Oui</span>
+            <% else %>
+              <span class='text-error'>Non</span>
+            <% end %>
+            <br>
+            Recto verso :
+            <% if @sujet.recto_verso %>
+              <span class='text-success'>Oui</span>
+            <% else %>
+              <span class='text-error'>Non</span>
+            <% end %>
+            <br>
+            À remettre à : <%= @sujet.user&.nom_et_prénom || 'non renseigné' %>
+          </p>
+
+          <% if policy(@sujet).imprimer? && @sujet.sujet.attached? %>
+            <% if current_user.otp_required_for_login %>
+              <%= link_to imprimer_sujet_path(@sujet, from: "show"), title: "Télécharger le sujet", class: 'btn btn-sm btn-success text-white', 'data-turbo': false do %>
+                <span class="material-symbols-outlined">picture_as_pdf</span>
+                Imprimer
+              <% end %>
+            <% else %>
+              <%= link_to "Activer la double authentification", user_path(current_user), class: "text-primary hover:underline font-black" %>
+              pour télécharger le document
+            <% end %>
+          <% end %>
+        <% end %>
       </div>
 
       <div class="flex-1">
@@ -205,18 +264,6 @@
             <%= @sujet.message %>
           <% end %>
         </p>
-
-        <% if @sujet.validé? || @sujet.imprimé? %>
-          <p class="mb-4">
-            <strong>Copies à imprimer :</strong>
-            <% if @sujet.nbr_copies %>
-              <%= @sujet.nbr_copies_avec_ajout %>
-              <small>(<%= @sujet.nbr_copies %> saisies + 15 %)</small>
-            <% else %>
-              non renseigné
-            <% end %>
-          </p>
-        <% end %>
 
         <% if @sujet.mail_log %>
           <div class="flex flex-wrap gap-4">
@@ -277,10 +324,20 @@
             <p class="mt-6 text-sm">
               Veuillez saisir le nombre d'étudiants concernés par cet examen :
             </p>
-            <div class="flex flex-wrap gap-4 mt-4">
-              <%= f.number_field :nombre_copies, value: @sujet.nbr_etudiants, min: 0, required: true, class: 'input input-bordered input-sm', placeholder: 'Nombre de copies à imprimer' %>
-              <%= f.submit 'Confirmer', class: 'btn btn-sm btn-success text-white' %>
+            <%= f.number_field :nombre_copies, value: @sujet.nbr_etudiants, min: 0, required: true, class: 'input input-bordered input-sm mt-4', placeholder: 'Nombre de copies à imprimer' %>
+            <div class="mt-4 text-sm">
+              <%= check_box_tag :a3, 1, false, class: 'hover:cursor-pointer' %>
+              <%= label_tag :a3, 'A3 ?', class: 'hover:cursor-pointer' %>
             </div>
+            <div class="text-sm">
+              <%= check_box_tag :recto_verso, 1, false, class: 'hover:cursor-pointer' %>
+              <%= label_tag :recto_verso, 'Recto verso ?', class: 'hover:cursor-pointer' %>
+            </div>
+            <div class="mt-4 text-sm">
+              <%= label_tag :user_id, 'À remettre à' %>
+              <%= select_tag :user_id, options_from_collection_for_select(User.exam_staff, :id, :nom_et_prénom), include_blank: true, required: true, class: 'select select-bordered select-sm w-full' %>
+            </div>
+            <%= f.submit 'Confirmer', class: 'btn btn-sm btn-success text-white mt-4' %>
           <% end %>
         </dialog>
       <% end %>
@@ -361,14 +418,6 @@
               <%= @sujet.workflow_state.humanize %>
             </span>
           </p>
-
-          <% if @sujet.validé? || @sujet.imprimé? %>
-            <p class="mb-4">
-              <strong>Copies à imprimer</strong>
-              <br>
-              <%= @sujet.nbr_copies ? @sujet.nbr_copies_avec_ajout : 'non renseigné' %>
-            </p>
-          <% end %>
 
           <p class="mb-4">
             <strong>Options</strong>
@@ -463,6 +512,45 @@
               </div>
             <% end %>
           </div>
+        <% end %>
+
+        <% if @sujet.validé? || @sujet.imprimé? %>
+          <p class="mt-4 mb-4">
+            <strong>Copies à imprimer</strong>
+            <br>
+            <%= @sujet.nbr_copies ? @sujet.nbr_copies_avec_ajout : 'non renseigné' %>
+          </p>
+          <p class="mb-4">
+            <strong>Impression</strong>
+            <br>
+            A3 :
+            <% if @sujet.a3 %>
+              <span class='text-success'>Oui</span>
+            <% else %>
+              <span class='text-error'>Non</span>
+            <% end %>
+            <br>
+            Recto verso :
+            <% if @sujet.recto_verso %>
+              <span class='text-success'>Oui</span>
+            <% else %>
+              <span class='text-error'>Non</span>
+            <% end %>
+            <br>
+            À remettre à : <%= @sujet.user&.nom_et_prénom || 'non renseigné' %>
+          </p>
+
+          <% if policy(@sujet).imprimer? && @sujet.sujet.attached? %>
+            <% if current_user.otp_required_for_login %>
+              <%= link_to imprimer_sujet_path(@sujet, from: "show"), title: "Télécharger le sujet", class: 'btn btn-sm btn-success text-white', 'data-turbo': false do %>
+                <span class="material-symbols-outlined">picture_as_pdf</span>
+                Imprimer
+              <% end %>
+            <% else %>
+              <%= link_to "Activer la double authentification", user_path(current_user), class: "text-primary hover:underline font-black" %>
+              pour télécharger le document
+            <% end %>
+          <% end %>
         <% end %>
 
         <% if @sujet.can_déposer? %>

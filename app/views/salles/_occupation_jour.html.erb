@@ -88,9 +88,9 @@
   <div class="flex flex-wrap mt-8">
     <div class="sm:w-1/2 pr-4">
       <p>
-        Heures de cours planifiées jour: <%= @nombre_heures_cours.first %>h <br>
+        Heures de cours planifiées jour<%= " en salle de cours" if @date >= Salle.date_déménagement %>: <%= @nombre_heures_cours.first %>h <br>
         Heures de salles disponibles jour: <%= @heures_dispo_salles.first %>h
-          (<%= @salles_dispo %> salles * <%= @nb_heures_journée %>h)<br>
+          (<%= @salles_dispo %> salles<%= @date < Salle.date_déménagement ? " * #{Salle.nb_heures_journée}h" : ", horaires d'ouverture" %>)<br>
       </p>
     </div>
     <div class="sm:w-1/2 pr-4">
@@ -103,9 +103,9 @@
   <div class="flex flex-wrap">
     <div class="sm:w-1/2 pr-4">
       <p>
-        Heures de cours planifiées soir: <%= @nombre_heures_cours.last %>h <br>
+        Heures de cours planifiées soir<%= " en salle de cours" if @date >= Salle.date_déménagement %>: <%= @nombre_heures_cours.last %>h <br>
         Heures de salles disponibles soir: <%= @heures_dispo_salles.last %>h
-        (<%= @salles_dispo %> salles * <%= @nb_heures_soirée %>h)<br>
+        (<%= @salles_dispo %> salles<%= @date < Salle.date_déménagement ? " * #{Salle.nb_heures_soirée}h" : ", horaires d'ouverture" %>)<br>
       </p>
     </div>
     <div class="sm:w-1/2 pr-4">

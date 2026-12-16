@@ -126,12 +126,12 @@ class Cour < ApplicationRecord
      '10.0','10.5','11.0','11.5','12.0','12.5','13.0','13.5','14.0']
   end  
 
-  def self.commandes
-    Cour.confirmé.where("DATE(cours.debut) >= ?", Date.today).joins(:options).where(options: {catégorie: :commande}).order(:debut)
+  def self.upcoming_with_option(category)
+    Cour.confirmé.where("DATE(cours.debut) >= ?", Date.today).joins(:options).where(options: {catégorie: category}).order(:debut)
   end
 
-  def self.commandes_archivées
-    Cour.réalisé.where("DATE(cours.debut) < ?", Date.today).joins(:options).where(options: {catégorie: :commande}).order(debut: :desc)
+  def self.archived_with_option(category)
+    Cour.réalisé.where("DATE(cours.debut) < ?", Date.today).joins(:options).where(options: {catégorie: category}).order(debut: :desc)
   end
 
   def self.etats_humanized

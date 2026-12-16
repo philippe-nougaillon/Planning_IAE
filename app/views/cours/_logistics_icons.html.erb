@@ -1,0 +1,7 @@
+<% cours.options.select(&:logistics?).each do |option| %>
+    <i title="<%= option.description %>" >
+        <%= link_to option.event? ? tools_events_path : tools_commandes_path do %>
+            <%= fa_icon option.event? ? 'glass-cheers' : 'coffee', class: 'text-error' %>
+        <% end %>
+    </i>
+<% end %>

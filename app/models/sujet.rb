@@ -8,6 +8,7 @@ class Sujet < ApplicationRecord
   friendly_id :slug_candidates, use: :slugged
 
   belongs_to :mail_log, optional: true
+  belongs_to :user, optional: true
   
   has_many :cours
   has_many :formations, through: :cours
@@ -36,6 +37,8 @@ class Sujet < ApplicationRecord
   IMPRIME = 'imprimé'
   REJETE  = 'non_conforme'
   ARCHIVE = 'archivé'
+
+  STATES_MOST_ADVANCED_FIRST = [ARCHIVE, IMPRIME, VALIDE, REJETE, DEPOSE, RELANCE10, RELANCE9, RELANCE8, RELANCE7, RELANCE6, RELANCE5, RELANCE4, RELANCE3, RELANCE2, RELANCE1, ENVOYE]
 
   workflow do
     state ENVOYE, meta: {style: 'badge-primary'} do
@@ -138,8 +141,9 @@ class Sujet < ApplicationRecord
     save!
   end
 
+  # on liste d'abord un examen / examen_rattrapage avant un tiers-temps, pour ne pas potentiellement citer "Examen tiers-temps" dans une demande de sujet.
   def cour
-    self.cours.first
+    self.cours.where.not(intervenant_id: ENV["INTERVENANT_EXAMEN_TIERS_TEMPS_ID"]).first || self.cours.first
   end
 
   def nbr_etudiants

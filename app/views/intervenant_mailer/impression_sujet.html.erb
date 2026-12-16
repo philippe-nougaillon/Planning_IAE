@@ -7,11 +7,11 @@
 </p>
 
 <p style="margin-bottom: 0.5rem">
-    Vous pouvez consulter la liste des sujets à imprimer en
-    <%= link_to 'cliquant ici', url_for(sujets_url) %>
+    Vous pouvez consulter le sujet et le télécharger, en
+    <%= link_to 'cliquant ici', url_for(sujet_url(@sujet)) %>
     ou en copiant le lien suivant :
     <br><br>
-    <%= url_for(sujets_url) %>
+    <%= url_for(sujet_url(@sujet)) %>
 </p>
 
 <p style="margin-bottom: 0.5rem">

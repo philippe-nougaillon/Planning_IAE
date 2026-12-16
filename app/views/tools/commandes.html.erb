@@ -1,5 +1,6 @@
+<% title = @category == :event ? 'Évènements' : 'Commandes' %>
 <div class="border-b mt-6 mb-2 pb-4">
-  <h1 class="text-3xl"><%= fa_icon 'coffee' %> Commandes</h1>
+  <h1 class="text-3xl"><%= fa_icon @category == :event ? 'glass-cheers' : 'coffee' %> <%= title %></h1>
 </div>
 
 <div class="bs-container p-4 shadow mb-4">
@@ -37,7 +38,7 @@
         <th>Dans</th>
         <th>Date</th>
         <th>Salle</th>
-        <th>Détails commande</th>
+        <th>Détails <%= @category == :event ? 'évènement' : 'commande' %></th>
         <th>Formation / Intervenant</th>
         <th>Demandeur</th>
         <th></th>
@@ -53,4 +54,4 @@
   </table>
 </div>
 
-<p class="my-4">Affichage de <b><%= @commandes.count %></b> Commandes au total</p>
+<p class="my-4">Affichage de <b><%= @commandes.count %></b> <%= title %> au total</p>

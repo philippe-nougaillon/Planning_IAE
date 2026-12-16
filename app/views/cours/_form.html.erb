@@ -64,9 +64,15 @@
 
       <div class="flex flex-wrap <%= 'hidden' unless @cour.intervenant&.examen? %>" data-checkboxes-select-for-specific-intervenant-target="notify_exam_service">
         <div class="sm:w-1/5"></div>
-        <div class="sm:w-1/2">
-          <%= check_box_tag :notify_exam_service, 1, params[:notify_exam_service] %>
-          <%= label_tag :notify_exam_service, "Informer service Examen ?" %>
+        <div class="sm:w-4/5 flex flex-wrap gap-x-4">
+          <div>
+            <%= check_box_tag :notify_exam_service, 1, params[:notify_exam_service] %>
+            <%= label_tag :notify_exam_service, "Informer service Examen ?" %>
+          </div>
+          <div>
+            <%= check_box_tag :request_exam_paper, 1, params[:request_exam_paper], title: "ATTENTION : à utiliser uniquement après avoir groupé les examens qui auront le même sujet" %>
+            <%= label_tag :request_exam_paper, "Envoi mail d'invitation dépôt sujet d'examen ?" %>
+          </div>
         </div>
       </div>
 
